@@ -110,7 +110,8 @@ flowchart TB
 
 | Data | Contents | Who can read |
 |---|---|---|
-| Session | Title, date, lecturer, lecturer's saved location, code secret, join link | Lecturer; students see title only |
+| Course | Name, lecturer. Students who joined are stored as members of the course | Lecturer; a member sees the course name |
+| Session | Course, title, date, lecturer, lecturer's saved location, code secret, join link | Lecturer; students see title only |
 | Attendance record | Student, status, time, location result, network result, note | Lecturer; student sees own status |
 | Ping and ping answer | Time, per-student answer, location result or "no ping capability" | Lecturer |
 | Comment | Text, time, likes, author (hidden for anonymous) | All in session, lecturer never sees hidden authors |

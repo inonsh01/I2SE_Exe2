@@ -23,6 +23,7 @@ A web application for in-class teaching with five features: attendance, live com
 |---|---|
 | Lecturer | The teacher who runs a class session |
 | Student | A participant who joins a class session from a phone |
+| Course | A group of students that belong to one class (for example, "Introduction to Software Engineering"). The lecturer creates it, and students join it once. Sessions belong to a course |
 | Session | One class meeting, created by the lecturer. Everything (attendance, comments, polls) belongs to a session |
 | Rotating code | A 6-digit code displayed to the class that changes every 15 seconds |
 | Ping | A short "are you still here?" check sent to students during a session |
@@ -65,7 +66,11 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 |---|---|---|---|
 | AUTH-01 | Users sign in with a Google account | Must | D |
 | AUTH-02 | The system distinguishes the lecturer role from the student role and shows each role only its own screens | Must | T |
-| AUTH-03 | A student joins a session through a link or QR code shown by the lecturer | Must | D |
+| AUTH-03 | A student joins the course through a link or QR code shown by the lecturer. Joining is done once. The student then sees every session of that course without a new link | Must | D |
+| AUTH-05 | The lecturer can create a course. The demo uses **one course**, created with a name | Must | D |
+| AUTH-06 | The system stores which students belong to which course. Only members of a course receive its prompts and can see its sessions. Every session is stored with the id of its course, so that several courses can be added later without changing the data model | Must | I |
+| AUTH-07 | The lecturer can manage **several courses** (create, list, switch between them, archive). A student can belong to several courses and sees them in a list | Could | D |
+| AUTH-08 | The lecturer sees the live number of students who joined the course | Should | D |
 | AUTH-04 | At first sign-in the user sees short terms of use and a privacy notice and must accept them to continue. The text says what is stored, that comments can be anonymous, that location is optional, and that uploaded material (recordings, photos, homework) is sent to an external AI service. Acceptance is stored with the date | Should | D |
 
 ### 3.2 Attendance (ATT), main feature
@@ -85,6 +90,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | ATT-11 | The lecturer can export attendance as CSV and XLSX: one row per student, with status, time, location result, network result, one column per ping, and a notes column | Must | D |
 | ATT-12 | The lecturer can see a live count of confirmed students | Must | D |
 | ATT-13 | The lecturer can upload a classroom photo and receive an automatic head count, shown next to the number of confirmed students so that a large difference is visible | Could | D |
+| ATT-15 | When attendance opens, students who joined the course but do not have the page open receive a push notification (see ATT-14 for iPhone) | Should | D |
 | ATT-14 | On an iPhone, when the page is open in a normal browser tab, the page shows a short explanation of how to add it to the Home Screen to receive reminders. The explanation is not shown when the page is already installed, or on devices that do not need it | Should | D |
 
 **Attendance statuses**

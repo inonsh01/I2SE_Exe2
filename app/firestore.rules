@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function roleOf(uid) { return get(/databases/$(database)/documents/users/$(uid)).data.role; }
+
+    // A user reads and writes only their own profile and their own membership list.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      match /memberships/{courseId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Courses. The course id is long and random, so the join link works like a key.
+    match /courses/{courseId} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.lecturerId == request.auth.uid;
+      allow create: if signedIn() && roleOf(request.auth.uid) == 'lecturer'
+                    && request.resource.data.lecturerId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.lecturerId == request.auth.uid;
+
+      match /members/{uid} {
+        allow create, update: if signedIn() && request.auth.uid == uid;
+        allow read: if signedIn() && (
+                    get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+                    || request.auth.uid == uid);
+      }
+    }
+    // Rules for sessions, attendance, comments and polls are added in later steps.
+  }
+}

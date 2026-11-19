@@ -54,18 +54,20 @@
 
 **Actors:** Lecturer, Student
 **Goal:** Get into the right screen for the role.
-**Preconditions:** The user has a Google account. For students, the lecturer has created a session.
-**Requirements:** [AUTH-01](03-srs.md#31-accounts-auth), [AUTH-02](03-srs.md#31-accounts-auth), [AUTH-03](03-srs.md#31-accounts-auth), [AUTH-04](03-srs.md#31-accounts-auth)
+**Preconditions:** The user has a Google account. For students, the lecturer has created a course.
+**Requirements:** [AUTH-01](03-srs.md#31-accounts-auth), [AUTH-02](03-srs.md#31-accounts-auth), [AUTH-03](03-srs.md#31-accounts-auth), [AUTH-04](03-srs.md#31-accounts-auth), [AUTH-05](03-srs.md#31-accounts-auth), [AUTH-06](03-srs.md#31-accounts-auth), [AUTH-08](03-srs.md#31-accounts-auth)
 
 **Main flow**
 1. The lecturer opens the application and signs in with Google. The system shows the lecturer screen.
-2. The lecturer creates a session. The system shows a link and a QR code for joining.
+2. The lecturer creates the course (once). The system shows a link and a QR code for joining, and the number of students who have joined.
 3. A student scans the QR code or opens the link on their phone.
-4. The student signs in with Google. The system shows the student screen for this session.
+4. The student signs in with Google. The system adds the student to the course and shows the student screen.
+5. In later classes the student does not need the link again. When the lecturer opens attendance, a prompt appears on the student's screen.
 
 **Alternative flows**
 - 4a. The student is already signed in: the system skips the sign-in and opens the session.
 - 4c. First sign-in: the system shows the terms of use and privacy notice. The user accepts to continue. Without acceptance the user cannot enter.
+- 3a. The link is not valid: the system says so and does not add the student.
 - 4b. A student account tries to open the lecturer screen: the system refuses and shows the student screen.
 
 ---

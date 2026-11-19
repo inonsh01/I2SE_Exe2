@@ -1,0 +1,32 @@
+:root {
+  --bg: #f5f7fb; --card: #fff; --text: #1d2433; --muted: #6b7385;
+  --primary: #3b5bdb; --primary-dark: #2f49b0; --border: #e3e7ef; --radius: 14px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+.topbar { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; }
+.topbar .brand { font-weight: 700; flex: 1; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--border); }
+.badge { font-size: .75rem; padding: .2rem .6rem; border-radius: 999px; background: #e7ecff; color: var(--primary-dark); font-weight: 600; }
+main { max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { font-size: 1.6rem; margin: .2rem 0 .3rem; }
+.sub { color: var(--muted); margin: 0 0 1.5rem; }
+.center { text-align: center; padding-top: 12vh; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem; box-shadow: 0 1px 2px rgba(20,30,60,.04); }
+.card h3 { margin: .3rem 0; font-size: 1.05rem; }
+.card p { margin: 0; color: var(--muted); font-size: .9rem; }
+.card .icon { font-size: 1.8rem; }
+.card.disabled { opacity: .55; }
+.card.role { cursor: pointer; text-align: center; padding: 1.6rem 1rem; transition: transform .1s, border-color .1s; }
+.card.role:hover { transform: translateY(-2px); border-color: var(--primary); }
+.soon { font-size: .7rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: .05rem .5rem; margin-left: .4rem; }
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: .55rem 1rem; }
+button:hover { border-color: var(--primary); }
+button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; padding: .8rem 1.4rem; }
+button.primary:hover { background: var(--primary-dark); }
+button.link { border: none; background: none; color: var(--primary); padding: .3rem 0; margin-bottom: 1rem; }
+.error { color: #b42318; }
+h2 { font-size: 1.1rem; margin: 1.5rem 0 .6rem; }
+input { font: inherit; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; width: 100%; max-width: 420px; }
+#course { margin-bottom: .5rem; }
