@@ -1,9 +1,11 @@
 import "./style.css";
 import QRCode from "qrcode";
 import { signIn, logOut, onUser, getRole, saveRole } from "./auth.js";
+import { startSession, closeSession, watchOpenSession } from "./sessions.js";
 import { createCourse, getLecturerCourses, getCourse, joinCourse, getMemberships, watchMembers, joinLink } from "./courses.js";
 
-let stopWatching = () => {};
+const watchers = [];
+const stopWatching = () => { while (watchers.length) watchers.pop()(); document.getElementById("prompt")?.remove(); };
 // A join link opened before sign-in is remembered until the student is signed in.
 const params = new URLSearchParams(location.search);
 if (params.get("course")) sessionStorage.setItem("pendingCourse", params.get("course"));
@@ -32,6 +34,7 @@ function page(content, user, role) {
 }
 
 function showLogin() {
+  stopWatching();
   page(`
     <div class="center">
       <h1>🎓 Classroom Tool</h1>
@@ -75,6 +78,7 @@ async function showHome(user, role) {
     <h1>Hello, ${esc(user.displayName ?? user.email)}</h1>
     <p class="sub">${role === "lecturer" ? "What would you like to do in class today?" : "Join your class when the lecturer opens a session."}</p>
     <div id="course" class="card"><p>Loading course...</p></div>
+    <div id="attendance" class="card" hidden></div>
     <h2>Features</h2>
     <div class="grid">${cards}</div>
     <p style="margin-top:2rem"><button id="switch">Switch role</button></p>`, user, role);
@@ -109,7 +113,8 @@ async function lecturerCourse(user) {
     <canvas id="qr"></canvas>`;
   QRCode.toCanvas(document.getElementById("qr"), link, { width: 180 });
   document.getElementById("copy").onclick = () => navigator.clipboard.writeText(link);
-  stopWatching = watchMembers(course.id, (m) => { document.getElementById("count").textContent = m.length; });
+  watchers.push(watchMembers(course.id, (m) => { document.getElementById("count").textContent = m.length; }));
+  attendancePanel("lecturer", user, course);
 }
 
 async function studentCourse(user) {
@@ -128,6 +133,52 @@ async function studentCourse(user) {
   box.innerHTML = m
     ? `<h3>${esc(m.courseName)}</h3><p>You are in this course. Keep this page open to get the attendance prompt.</p>`
     : `<h3>No course yet</h3><p>Open the join link or scan the QR code that the lecturer shows.</p>`;
+  if (m) attendancePanel("student", user, { id: m.id, name: m.courseName });
+}
+
+const timeOf = (ts) => ts?.toDate ? ts.toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "now";
+
+/** The attendance card. Lecturer: start and close. Student: sees status and gets a live prompt. */
+function attendancePanel(role, user, course) {
+  const box = document.getElementById("attendance");
+  if (!box) return;
+  box.hidden = false;
+  watchers.push(watchOpenSession(course.id, (session) => {
+    if (role === "lecturer") {
+      box.innerHTML = session
+        ? `<h3>✅ Attendance is open</h3><p>Opened at ${timeOf(session.openedAt)}.</p>
+           <p class="muted">The rotating code appears here in the next step.</p>
+           <button id="close" class="primary">Close attendance</button>`
+        : `<h3>✅ Attendance</h3><p>Students who joined the course get a prompt on their screen.</p>
+           <button id="start" class="primary">Start attendance</button>`;
+      document.getElementById("start")?.addEventListener("click", (e) => {
+        e.target.disabled = true; startSession(user, course).catch(showError);
+      });
+      document.getElementById("close")?.addEventListener("click", (e) => {
+        e.target.disabled = true; closeSession(course.id, session.id).catch(showError);
+      });
+    } else {
+      box.innerHTML = session
+        ? `<h3>✅ Attendance is open</h3><p>Opened at ${timeOf(session.openedAt)}.</p>`
+        : `<h3>✅ Attendance</h3><p>No attendance is open right now. Keep this page open.</p>`;
+      showStudentPrompt(session);
+    }
+  }, (e) => { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }));
+}
+
+let dismissedSession = null;
+function showStudentPrompt(session) {
+  document.getElementById("prompt")?.remove();
+  if (!session || session.id === dismissedSession) return;
+  const el = document.createElement("div");
+  el.id = "prompt";
+  el.className = "overlay";
+  el.innerHTML = `<div class="card dialog"><div class="icon">🔔</div><h2>Attendance is open</h2>
+    <p>${esc(session.title)}</p>
+    <p class="muted">Entering the code comes in the next step.</p>
+    <button id="later">Close</button></div>`;
+  document.body.appendChild(el);
+  document.getElementById("later").onclick = () => { dismissedSession = session.id; el.remove(); };
 }
 
 function showError(e) {

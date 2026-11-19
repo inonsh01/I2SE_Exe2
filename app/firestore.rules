@@ -28,6 +28,18 @@ service cloud.firestore {
                     || request.auth.uid == uid);
       }
     }
-    // Rules for sessions, attendance, comments and polls are added in later steps.
+    // Sessions are readable by the course lecturer and by members of the course.
+    match /courses/{courseId}/sessions/{sessionId} {
+      allow read: if signedIn() && (
+                  get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+                  || exists(/databases/$(database)/documents/courses/$(courseId)/members/$(request.auth.uid)));
+      allow create: if signedIn()
+                    && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+                    && request.resource.data.lecturerId == request.auth.uid
+                    && request.resource.data.status == 'open';
+      allow update: if signedIn()
+                    && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid;
+    }
+    // Rules for attendance records, comments and polls are added in later steps.
   }
 }
