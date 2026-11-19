@@ -1,4 +1,5 @@
 import { initializeApp } from "firebase/app";
+import { getFunctions } from "firebase/functions";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { firebaseConfig } from "./firebaseConfig.js";
@@ -12,3 +13,6 @@ export const db = initializeFirestore(app, {
   // Falls back to long polling quickly when the network blocks the normal connection.
   experimentalAutoDetectLongPolling: true,
 });
+
+import { settings } from "./settings.js";
+export const functions = getFunctions(app, settings.functionsRegion);

@@ -33,3 +33,7 @@ input { font: inherit; padding: .5rem .7rem; border: 1px solid var(--border); bo
 .overlay { position: fixed; inset: 0; background: rgba(20,30,60,.45); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 10; }
 .dialog { text-align: center; max-width: 340px; width: 100%; padding: 1.5rem; }
 [hidden] { display: none !important; }
+.bigcode { font-size: 3.2rem; font-weight: 800; letter-spacing: .3rem; text-align: center; margin: .5rem 0; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 1rem; }
+.bar > div { height: 100%; width: 100%; background: var(--primary); transition: width 1s linear; }
+.codeinput { text-align: center; font-size: 1.6rem; letter-spacing: .3rem; }

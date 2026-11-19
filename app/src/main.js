@@ -1,7 +1,8 @@
 import "./style.css";
 import QRCode from "qrcode";
 import { signIn, logOut, onUser, getRole, saveRole } from "./auth.js";
-import { startSession, closeSession, watchOpenSession } from "./sessions.js";
+import { closeSession, watchOpenSession } from "./sessions.js";
+import { startAttendance, getCode, confirmAttendance, watchAttendance, watchMyAttendance } from "./attendance.js";
 import { createCourse, getLecturerCourses, getCourse, joinCourse, getMemberships, watchMembers, joinLink } from "./courses.js";
 
 const watchers = [];
@@ -138,47 +139,112 @@ async function studentCourse(user) {
 
 const timeOf = (ts) => ts?.toDate ? ts.toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "now";
 
-/** The attendance card. Lecturer: start and close. Student: sees status and gets a live prompt. */
+/** The attendance card. Lecturer: start, big rotating code, live count, close. Student: status and a prompt to type the code. */
 function attendancePanel(role, user, course) {
   const box = document.getElementById("attendance");
   if (!box) return;
   box.hidden = false;
+  let inner = () => {};                       // cleans what belongs to the current open session
+  watchers.push(() => inner());
+
   watchers.push(watchOpenSession(course.id, (session) => {
-    if (role === "lecturer") {
-      box.innerHTML = session
-        ? `<h3>✅ Attendance is open</h3><p>Opened at ${timeOf(session.openedAt)}.</p>
-           <p class="muted">The rotating code appears here in the next step.</p>
-           <button id="close" class="primary">Close attendance</button>`
-        : `<h3>✅ Attendance</h3><p>Students who joined the course get a prompt on their screen.</p>
-           <button id="start" class="primary">Start attendance</button>`;
-      document.getElementById("start")?.addEventListener("click", (e) => {
-        e.target.disabled = true; startSession(user, course).catch(showError);
-      });
-      document.getElementById("close")?.addEventListener("click", (e) => {
-        e.target.disabled = true; closeSession(course.id, session.id).catch(showError);
-      });
-    } else {
-      box.innerHTML = session
-        ? `<h3>✅ Attendance is open</h3><p>Opened at ${timeOf(session.openedAt)}.</p>`
-        : `<h3>✅ Attendance</h3><p>No attendance is open right now. Keep this page open.</p>`;
-      showStudentPrompt(session);
-    }
+    inner(); inner = () => {};
+    if (role === "lecturer") lecturerView(box, user, course, session, (f) => { inner = f; });
+    else studentView(box, user, course, session, (f) => { inner = f; });
   }, (e) => { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }));
 }
 
-let dismissedSession = null;
-function showStudentPrompt(session) {
+function lecturerView(box, user, course, session, setCleanup) {
+  if (!session) {
+    box.innerHTML = `<h3>✅ Attendance</h3><p>Students who joined the course get a prompt on their screen.</p>
+      <button id="start" class="primary">Start attendance</button>`;
+    document.getElementById("start").onclick = (e) => {
+      e.target.disabled = true; e.target.textContent = "Starting...";
+      startAttendance({ courseId: course.id }).catch(showError);
+    };
+    return;
+  }
+  box.innerHTML = `<h3>✅ Attendance is open</h3>
+    <p>Opened at ${timeOf(session.openedAt)}. Show this code to the class.</p>
+    <div id="code" class="bigcode">------</div>
+    <div class="bar"><div id="bar"></div></div>
+    <p>Confirmed students: <strong id="confirmed">0</strong></p>
+    <button id="close" class="primary">Close attendance</button>`;
+  document.getElementById("close").onclick = (e) => {
+    e.target.disabled = true; closeSession(course.id, session.id).catch(showError);
+  };
+
+  let left = 0, period = session.codePeriodSec || 15, busy = false;
+  const refresh = async () => {
+    if (busy) return; busy = true;
+    try { const r = await getCode({ courseId: course.id, sessionId: session.id });
+      document.getElementById("code").textContent = r.code; left = r.secondsLeft; period = r.periodSec;
+    } catch (e) { document.getElementById("code").textContent = "error"; }
+    busy = false;
+  };
+  const tick = setInterval(() => {
+    left -= 1;
+    if (left <= 0) refresh();
+    const bar = document.getElementById("bar");
+    if (bar) bar.style.width = `${Math.max(0, left) / period * 100}%`;
+  }, 1000);
+  refresh();
+  const stopCount = watchAttendance(course.id, session.id, (list) => {
+    const el = document.getElementById("confirmed"); if (el) el.textContent = list.length;
+  });
+  setCleanup(() => { clearInterval(tick); stopCount(); });
+}
+
+function studentView(box, user, course, session, setCleanup) {
   document.getElementById("prompt")?.remove();
-  if (!session || session.id === dismissedSession) return;
+  if (!session) {
+    box.innerHTML = `<h3>✅ Attendance</h3><p>No attendance is open right now. Keep this page open.</p>`;
+    return;
+  }
+  const stop = watchMyAttendance(course.id, session.id, user.uid, (mine) => {
+    if (mine) {
+      document.getElementById("prompt")?.remove();
+      box.innerHTML = `<h3>✅ Attendance confirmed</h3><p>Recorded at ${timeOf(mine.confirmedAt)}.</p>`;
+    } else {
+      box.innerHTML = `<h3>✅ Attendance is open</h3><p>Opened at ${timeOf(session.openedAt)}.</p>
+        <button id="enter" class="primary">Enter the code</button>`;
+      document.getElementById("enter").onclick = () => showStudentPrompt(course, session, true);
+      showStudentPrompt(course, session, false);
+    }
+  });
+  setCleanup(() => { stop(); document.getElementById("prompt")?.remove(); });
+}
+
+const dismissed = new Set();
+function showStudentPrompt(course, session, force) {
+  if (document.getElementById("prompt")) return;
+  if (!force && dismissed.has(session.id)) return;
   const el = document.createElement("div");
   el.id = "prompt";
   el.className = "overlay";
   el.innerHTML = `<div class="card dialog"><div class="icon">🔔</div><h2>Attendance is open</h2>
-    <p>${esc(session.title)}</p>
-    <p class="muted">Entering the code comes in the next step.</p>
-    <button id="later">Close</button></div>`;
+    <p>Enter the 6-digit code shown by the lecturer.</p>
+    <input id="codeinput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="codeinput">
+    <p id="msg" class="error"></p>
+    <button id="send" class="primary">Confirm</button>
+    <button id="later">Not now</button></div>`;
   document.body.appendChild(el);
-  document.getElementById("later").onclick = () => { dismissedSession = session.id; el.remove(); };
+  const input = document.getElementById("codeinput");
+  input.focus();
+  document.getElementById("later").onclick = () => { dismissed.add(session.id); el.remove(); };
+  const send = async () => {
+    const msg = document.getElementById("msg"), btn = document.getElementById("send");
+    if (!/^\d{6}$/.test(input.value)) { msg.textContent = "Enter 6 digits."; return; }
+    btn.disabled = true; btn.textContent = "Checking..."; msg.textContent = "";
+    try {
+      const r = await confirmAttendance({ courseId: course.id, sessionId: session.id, code: input.value });
+      if (r.ok) return;                       // the live listener replaces the dialog
+      msg.textContent = r.locked ? "Too many wrong codes. Ask the lecturer." : `Wrong code. ${r.remaining} attempts left.`;
+    } catch (e) { msg.textContent = e.message; }
+    btn.disabled = false; btn.textContent = "Confirm";
+  };
+  document.getElementById("send").onclick = send;
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
 }
 
 function showError(e) {

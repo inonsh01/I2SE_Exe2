@@ -1,18 +1,10 @@
 import {
-  addDoc, collection, doc, limit, onSnapshot, query, serverTimestamp, updateDoc, where,
+  collection, doc, limit, onSnapshot, query, serverTimestamp, updateDoc, where,
 } from "firebase/firestore";
 import { db } from "./firebase.js";
 
 // A session is one class meeting inside a course. Status: "open" or "closed".
 const sessions = (courseId) => collection(db, "courses", courseId, "sessions");
-
-export async function startSession(user, course) {
-  const ref = await addDoc(sessions(course.id), {
-    courseId: course.id, lecturerId: user.uid, title: course.name,
-    status: "open", openedAt: serverTimestamp(),
-  });
-  return ref.id;
-}
 
 export function closeSession(courseId, sessionId) {
   return updateDoc(doc(db, "courses", courseId, "sessions", sessionId),

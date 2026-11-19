@@ -33,13 +33,18 @@ service cloud.firestore {
       allow read: if signedIn() && (
                   get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
                   || exists(/databases/$(database)/documents/courses/$(courseId)/members/$(request.auth.uid)));
-      allow create: if signedIn()
-                    && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
-                    && request.resource.data.lecturerId == request.auth.uid
-                    && request.resource.data.status == 'open';
+      // Sessions are created by the startAttendance function (it also creates the secret).
+      allow create: if false;
       allow update: if signedIn()
                     && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid;
     }
-    // Rules for attendance records, comments and polls are added in later steps.
+    // Attendance records are written only by functions. A student reads their own; the lecturer reads all.
+    match /courses/{courseId}/sessions/{sessionId}/attendance/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid
+                  || get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid);
+      allow write: if false;
+    }
+    // The secret behind the codes lives in sessions/{id}/private and has no rule: nobody on the web can read it.
+    // Rules for comments and polls are added in later steps.
   }
 }
