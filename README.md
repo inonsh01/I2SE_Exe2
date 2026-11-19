@@ -60,6 +60,10 @@ Firebase (hosting, Google sign-in, real-time database, file storage, cloud funct
 | [`docs/08-results.md`](docs/08-results.md) | Summary of results |
 | [`app/`](app/) | Demo web application |
 
+## Sample data and secrets
+
+Course sample files (participant lists, class photos, recordings, homework links) are kept in a local `samples/` folder that is **not** part of the repository, because they contain real people's details. The Gemini API key lives in a local `.env` file (see `.env.example`), also excluded.
+
 ## Status
 
 Planning phase. Documents are added as they are completed.

@@ -66,6 +66,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | AUTH-01 | Users sign in with a Google account | Must | D |
 | AUTH-02 | The system distinguishes the lecturer role from the student role and shows each role only its own screens | Must | T |
 | AUTH-03 | A student joins a session through a link or QR code shown by the lecturer | Must | D |
+| AUTH-04 | At first sign-in the user sees short terms of use and a privacy notice and must accept them to continue. The text says what is stored, that comments can be anonymous, that location is optional, and that uploaded material (recordings, photos, homework) is sent to an external AI service. Acceptance is stored with the date | Should | D |
 
 ### 3.2 Attendance (ATT), main feature
 
@@ -84,6 +85,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | ATT-11 | The lecturer can export attendance as CSV and XLSX: one row per student, with status, time, location result, network result, one column per ping, and a notes column | Must | D |
 | ATT-12 | The lecturer can see a live count of confirmed students | Must | D |
 | ATT-13 | The lecturer can upload a classroom photo and receive an automatic head count, shown next to the number of confirmed students so that a large difference is visible | Could | D |
+| ATT-14 | On an iPhone, when the page is open in a normal browser tab, the page shows a short explanation of how to add it to the Home Screen to receive reminders. The explanation is not shown when the page is already installed, or on devices that do not need it | Should | D |
 
 **Attendance statuses**
 
@@ -187,10 +189,11 @@ These limitations are accepted design decisions, not defects.
 2. **Location sharing is optional.** Without it the best status is Unverified location, and the export says so.
 3. **No true proximity detection in a web page.** Browsers cannot discover nearby devices as native phone features do. Presence is estimated from the rotating code, location and network together. A remote student with a friend relaying the code can still pass, which is why location and the optional head count exist.
 4. **The network check is weak.** Students on mobile data look different from students on the classroom network, and some campus networks share addresses. It only supports a decision, never rejects.
-5. **Pings need reminders.** On iPhone, reminders work only if the page was added to the home screen and notifications were allowed. A page cannot read location in the background, so the student must tap the reminder.
+5. **Pings need reminders.** On iPhone, reminders work only if the page was added to the home screen and notifications were allowed. The page explains this to the student (ATT-14), but the choice stays with the student. A page cannot read location in the background, so the student must tap the reminder.
 6. **Recording length.** The first version targets short recordings. Long lessons should use the audio file, or a transcript.
 7. **Screen content in recordings is not read.** Slides and code are covered only if the lecturer attaches them as files.
 8. **Attendance data is a teaching aid, not legal proof.**
+   - **The head count from a photo is approximate.** In a first test the AI model counted on average about 35% too many people. It is therefore shown only as a rough cross-check beside the confirmed count, with a difference threshold the lecturer can set, and never used to change a student's status.
 9. **Homework uploaded to an external AI service.** Students' code is sent to the AI service for review.
 
 ## 7. Out of scope

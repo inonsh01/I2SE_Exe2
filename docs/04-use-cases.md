@@ -55,7 +55,7 @@
 **Actors:** Lecturer, Student
 **Goal:** Get into the right screen for the role.
 **Preconditions:** The user has a Google account. For students, the lecturer has created a session.
-**Requirements:** [AUTH-01](03-srs.md#31-accounts-auth), [AUTH-02](03-srs.md#31-accounts-auth), [AUTH-03](03-srs.md#31-accounts-auth)
+**Requirements:** [AUTH-01](03-srs.md#31-accounts-auth), [AUTH-02](03-srs.md#31-accounts-auth), [AUTH-03](03-srs.md#31-accounts-auth), [AUTH-04](03-srs.md#31-accounts-auth)
 
 **Main flow**
 1. The lecturer opens the application and signs in with Google. The system shows the lecturer screen.
@@ -65,6 +65,7 @@
 
 **Alternative flows**
 - 4a. The student is already signed in: the system skips the sign-in and opens the session.
+- 4c. First sign-in: the system shows the terms of use and privacy notice. The user accepts to continue. Without acceptance the user cannot enter.
 - 4b. A student account tries to open the lecturer screen: the system refuses and shows the student screen.
 
 ---
@@ -100,7 +101,7 @@
 **Actors:** Lecturer, Student
 **Goal:** Check that students stay in class during the lesson.
 **Preconditions:** Attendance was taken. Students allowed reminders.
-**Requirements:** [ATT-09](03-srs.md#32-attendance-att-main-feature), [ATT-10](03-srs.md#32-attendance-att-main-feature), [CFG-01](03-srs.md#37-settings-cfg)
+**Requirements:** [ATT-09](03-srs.md#32-attendance-att-main-feature), [ATT-10](03-srs.md#32-attendance-att-main-feature), [ATT-14](03-srs.md#32-attendance-att-main-feature), [CFG-01](03-srs.md#37-settings-cfg)
 
 **Main flow**
 1. The lecturer turns on pings. The system schedules them at random times within the configured interval.
@@ -112,6 +113,7 @@
 - 3a. The student does not respond within the allowed time (default 60 seconds): the ping is recorded as unanswered.
 - 3b. The student cannot receive reminders (for example iPhone without the home-screen page): the system records "no ping capability" and does not count the student as absent.
 - 3c. The student denies location: the ping is recorded as answered without location.
+- 3d. The student is on an iPhone in a normal browser tab: the page shows how to add it to the Home Screen to get reminders. The student may ignore it.
 
 ---
 

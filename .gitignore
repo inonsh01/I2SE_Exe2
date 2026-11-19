@@ -177,3 +177,6 @@ samples/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local experiment output
+experiments/out/

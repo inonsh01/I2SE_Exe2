@@ -79,7 +79,7 @@ These tests use the real AI service and the course samples. The code checks the 
 | AT-03 | Greetings and small talk do not appear in the summary | VID-06 |
 | AT-04 | The summary with slides attached is compared with the summary without them | VID-03 |
 | AT-05 | Reviews of three sample repositories have all required fields and sensible scores. The comparison is consistent with the individual reviews | HWK-03, HWK-05 |
-| AT-06 | Head count on the class photos is within about 10% of a manual count | ATT-13 |
+| AT-06 | Head count on the class photos is compared with a manual count. Target: within about 10%. First result with the lite model: about 35% too high (see the [tools report](01-tools-report.md)) | ATT-13 |
 | AT-07 | A summary of comments and a suggested poll question are sensible (optional features) | CMT-06, POL-08 |
 
 ## 7. Device and classroom tests (manual)
@@ -96,6 +96,8 @@ These tests use the real AI service and the course samples. The code checks the 
 | MT-08 | The exported file opens in Excel and Google Sheets with correct Hebrew names | ATT-11, NFR-12 |
 | MT-09 | A recording is uploaded from a phone or laptop on the classroom network, and an interrupted upload resumes | VID-08 |
 | MT-10 | A poll takes the lecturer under 30 seconds to launch, and results appear on phones immediately | POL-01, NFR-02 |
+| MT-11 | First sign-in shows the terms of use and privacy notice. Without accepting, the user cannot continue. Acceptance is stored with a date and is not asked again | AUTH-04 |
+| MT-12 | On iPhone Safari in a normal tab the Home Screen explanation is shown. It is not shown in the installed page or on Android | ATT-14 |
 
 ## 8. Demo rehearsal
 
@@ -119,7 +121,7 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 
 | Requirement group | Tests |
 |---|---|
-| AUTH-01 to AUTH-03 | UT-19, IT-02, MT-01, MT-02 |
+| AUTH-01 to AUTH-04 | UT-19, IT-02, MT-01, MT-02, MT-11 |
 | ATT-01 to ATT-07 | UT-01 to UT-06, IT-01, MT-04, MT-05, MT-07 |
 | ATT-11, ATT-12 | UT-09, IT-01, MT-08 |
 | CMT-01 to CMT-03 | UT-10, UT-11, IT-03, MT-01 |
