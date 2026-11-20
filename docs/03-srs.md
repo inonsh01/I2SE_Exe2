@@ -69,7 +69,8 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | AUTH-03 | A student joins the course through a link or QR code shown by the lecturer. Joining is done once. The student then sees every session of that course without a new link | Must | D |
 | AUTH-05 | The lecturer can create a course. The demo uses **one course**, created with a name | Must | D |
 | AUTH-06 | The system stores which students belong to which course. Only members of a course receive its prompts and can see its sessions. Every session is stored with the id of its course, so that several courses can be added later without changing the data model | Must | I |
-| AUTH-07 | The lecturer can manage **several courses** (create, list, switch between them, archive). A student can belong to several courses and sees them in a list | Could | D |
+| AUTH-07 | The lecturer's home page lists all the lecturer's courses by name, with a button to create a new course. The lecturer opens a course from the list. (Archiving a course and a course list for students are Could) | Should | D |
+| AUTH-09 | On the course page the lecturer can copy the join link and open the QR code on the full screen, so that it can be shown to the class | Should | D |
 | AUTH-08 | The lecturer sees the live number of students who joined the course | Should | D |
 | AUTH-04 | At first sign-in the user sees short terms of use and a privacy notice and must accept them to continue. The text says what is stored, that comments can be anonymous, that location is optional, and that uploaded material (recordings, photos, homework) is sent to an external AI service. Acceptance is stored with the date | Should | D |
 
@@ -77,7 +78,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 
 | ID | Requirement | Priority | Verif. |
 |---|---|---|---|
-| ATT-01 | The lecturer can open and close an attendance session | Must | D |
+| ATT-01 | The lecturer starts a lecture, and can choose to send the attendance alert at the start or later, from inside the lecture. The lecturer can close attendance, and end the lecture | Must | D |
 | ATT-02 | When attendance opens, students with the page open see a prompt to confirm | Must | D |
 | ATT-03 | The system shows the lecturer a rotating 6-digit code that changes every 15 seconds (configurable) | Must | T |
 | ATT-04 | A student confirms attendance by entering the current code. The previous code is also accepted, to allow for typing delay | Must | T |
@@ -85,7 +86,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | ATT-06 | If the student does not share location, attendance is still recorded with the status **Unverified location** and a note in the export: "location not shared, presence not fully confirmed" | Must | T |
 | ATT-07 | If the location is outside the allowed distance, the status is **Rejected** and the lecturer can override it manually | Must | T |
 | ATT-08 | The system compares the network (IP) of the student's request with the lecturer's and stores the result as a weak signal. It never causes rejection by itself | Should | T |
-| ATT-09 | The lecturer can start periodic pings during the session (interval configurable, default random 10–20 minutes). Students receive a reminder and confirm within 60 seconds, using location only (no code) | Should | D |
+| ATT-09 | **Maniac mode:** the lecturer can turn on automatic check-ins (pings) in the settings. They start the first time the lecturer sends the attendance alert, and then the system sends one every 20 minutes by itself. Students who confirmed attendance see "are you still here?" and answer within 60 seconds using location only, with no code. The lecturer sees how many answered each check-in | Should | D |
 | ATT-10 | Pings that a student did not answer, and students who cannot receive reminders, are recorded separately. A student who cannot receive reminders is not treated as absent | Should | T |
 | ATT-11 | The lecturer can export attendance as CSV and XLSX: one row per student, with status, time, location result, network result, one column per ping, and a notes column | Must | D |
 | ATT-12 | The lecturer can see a live count of confirmed students | Must | D |
@@ -158,6 +159,9 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | ID | Requirement | Priority | Verif. |
 |---|---|---|---|
 | CFG-01 | Every time interval, distance and limit used by the system is a setting with a default value, and the lecturer can edit it from a settings screen. This includes: code change interval (default 15 s), allowed distance (150 m), ping interval (random 10-20 min), ping response time (60 s), and the number of poll answers (2-4) | Must | D |
+| CFG-04 | The application has a navigation bar with the lecturer's pages (courses, settings, switch role). On a narrow phone screen it collapses into a menu button (hamburger) | Should | D |
+| CFG-05 | The lecturer can turn the 6-digit code **off** in the settings. Then the lecturer only sends the alert and the student confirms with one tap. The location check still applies. The settings screen says that this is easier but weaker, because a student who does not share location is only marked Unverified. The setting is stored when the alert is sent, so it does not change an alert already open | Should | T |
+| CFG-06 | Maniac mode is a setting (on or off). A **developer mode** setting changes the check-in interval from 20 minutes to 1 minute, for testing and demos, and the settings screen explains this. The intervals and the answer time are kept in the server settings file | Should | D |
 | CFG-02 | Settings can be changed before a session and during it. A change applies from that moment on and is recorded in the session log | Should | T |
 | CFG-03 | Review criteria for homework (HWK-04) and the lecturer account list (section 2.1) are also editable | Should | D |
 

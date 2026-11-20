@@ -40,8 +40,22 @@ service cloud.firestore {
     }
     // Attendance records are written only by functions. A student reads their own; the lecturer reads all.
     match /courses/{courseId}/sessions/{sessionId}/attendance/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid
-                  || get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid);
+      allow read: if signedIn() && (
+                  get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+                  || request.auth.uid == uid);
+      allow write: if false;
+    }
+    // Check-ins (pings) and their answers. Written only by functions.
+    match /courses/{courseId}/sessions/{sessionId}/pings/{pingId} {
+      allow read: if signedIn() && (
+                  get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+                  || exists(/databases/$(database)/documents/courses/$(courseId)/members/$(request.auth.uid)));
+      allow write: if false;
+    }
+    match /courses/{courseId}/sessions/{sessionId}/pingAnswers/{answerId} {
+      allow read: if signedIn() && (
+                  get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+                  || resource.data.uid == request.auth.uid);
       allow write: if false;
     }
     // The secret behind the codes lives in sessions/{id}/private and has no rule: nobody on the web can read it.

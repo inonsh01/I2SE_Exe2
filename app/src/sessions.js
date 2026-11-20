@@ -6,9 +6,14 @@ import { db } from "./firebase.js";
 // A session is one class meeting inside a course. Status: "open" or "closed".
 const sessions = (courseId) => collection(db, "courses", courseId, "sessions");
 
+/** End the lecture (attendance closes with it). */
 export function closeSession(courseId, sessionId) {
   return updateDoc(doc(db, "courses", courseId, "sessions", sessionId),
-    { status: "closed", closedAt: serverTimestamp() });
+    { status: "closed", attendanceOpen: false, closedAt: serverTimestamp() });
+}
+
+export function closeAttendance(courseId, sessionId) {
+  return updateDoc(doc(db, "courses", courseId, "sessions", sessionId), { attendanceOpen: false });
 }
 
 /** Live: calls cb with the open session of the course, or null. Returns an unsubscribe function. */

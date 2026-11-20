@@ -1,10 +1,14 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { initializeApp } from "firebase-admin/app";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { randomBytes } from "node:crypto";
 import { SETTINGS } from "./settings.js";
-import { currentCode, acceptsCode, secondsLeft } from "./code.js";
+import { currentCode, acceptsCode, msLeft } from "./code.js";
+import { normalizePrefs } from "./prefs.js";
+import { pingDelayMs, answerInTime } from "./pings.js";
+import { cleanPoint, decideStatus } from "./geo.js";
 
 setGlobalOptions({ region: SETTINGS.region, maxInstances: SETTINGS.maxInstances });
 initializeApp();
@@ -13,6 +17,31 @@ const db = getFirestore();
 const courseRef = (id) => db.doc(`courses/${id}`);
 const sessionRef = (cid, sid) => db.doc(`courses/${cid}/sessions/${sid}`);
 const secretRef = (cid, sid) => db.doc(`courses/${cid}/sessions/${sid}/private/secret`);
+
+/** The lecturer's own settings (stored by the web app), checked and limited here on the server. */
+async function lecturerPrefs(uid) {
+  const snap = await db.doc(`users/${uid}`).get();
+  return normalizePrefs(snap.exists ? snap.data().settings : undefined);
+}
+
+/** Fields written when the attendance alert is sent. Ping mode starts at the first alert of the lecture and not again. */
+const openFields = (prefs, alreadyScheduled = false) => {
+  const fields = {
+    attendanceOpen: true, attendanceOpenedAt: FieldValue.serverTimestamp(),
+    requireCode: prefs.requireCode, codePeriodSec: prefs.codePeriodSec, maxDistanceM: prefs.maxDistanceM,
+  };
+  if (prefs.pingMode && !alreadyScheduled) {
+    const intervalMin = prefs.devMode ? SETTINGS.devPingIntervalMin : SETTINGS.pingIntervalMin;
+    fields.pingScheduled = true;
+    fields.pingIntervalMin = intervalMin; fields.pingWindowSec = SETTINGS.pingWindowSec;
+    fields.nextPingAt = Timestamp.fromMillis(Date.now() + pingDelayMs(intervalMin));
+  }
+  return fields;
+};
+
+/** The scheduler looks at this small list instead of searching every session. */
+const scheduleDoc = (courseId, sessionId, fields) =>
+  fields.pingScheduled ? db.doc(`activeLectures/${sessionId}`).set({ courseId, sessionId, nextPingAt: fields.nextPingAt }) : null;
 
 function need(request) {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
@@ -26,24 +55,46 @@ async function requireLecturer(courseId, uid) {
   return course.data();
 }
 
-/** Lecturer opens attendance. The secret behind the codes is created here and never sent to students. */
-export const startAttendance = onCall(async (request) => {
+/** Lecturer starts a lecture. Optionally the attendance alert is sent right away. The secret behind the codes is created here and never sent to students. */
+export const startLecture = onCall(async (request) => {
   const uid = need(request);
-  const { courseId } = request.data;
+  const { courseId, title, location, sendAttendance } = request.data;
   const course = await requireLecturer(courseId, uid);
 
   const open = await db.collection(`courses/${courseId}/sessions`).where("status", "==", "open").limit(1).get();
   if (!open.empty) return { sessionId: open.docs[0].id };
 
+  const prefs = await lecturerPrefs(uid);
+  const firstOpen = openFields(prefs);
   const ref = db.collection(`courses/${courseId}/sessions`).doc();
   const batch = db.batch();
   batch.set(ref, {
-    courseId, lecturerId: uid, title: course.name, status: "open",
-    openedAt: FieldValue.serverTimestamp(), codePeriodSec: SETTINGS.codePeriodSec,
+    courseId, lecturerId: uid, title: String(title || course.name).slice(0, 120), status: "open",
+    openedAt: FieldValue.serverTimestamp(), codePeriodSec: prefs.codePeriodSec,
+    ...(sendAttendance ? firstOpen : { attendanceOpen: false }),
   });
-  batch.set(secretRef(courseId, ref.id), { secret: randomBytes(32).toString("hex") });
+  batch.set(secretRef(courseId, ref.id), {
+    secret: randomBytes(32).toString("hex"), lecturerLocation: sendAttendance ? cleanPoint(location) : null,
+  });
+  if (sendAttendance && firstOpen.pingScheduled) {
+    batch.set(db.doc(`activeLectures/${ref.id}`), { courseId, sessionId: ref.id, nextPingAt: firstOpen.nextPingAt });
+  }
   await batch.commit();
   return { sessionId: ref.id };
+});
+
+/** Lecturer sends the attendance alert during a lecture. Students with the course get the prompt. */
+export const openAttendance = onCall(async (request) => {
+  const uid = need(request);
+  const { courseId, sessionId, location } = request.data;
+  await requireLecturer(courseId, uid);
+  const session = await sessionRef(courseId, sessionId).get();
+  if (!session.exists || session.data().status !== "open") throw new HttpsError("failed-precondition", "The lecture is not running.");
+  await secretRef(courseId, sessionId).set({ lecturerLocation: cleanPoint(location) }, { merge: true });
+  const fields = openFields(await lecturerPrefs(uid), session.data().pingScheduled === true);
+  await sessionRef(courseId, sessionId).update(fields);
+  await scheduleDoc(courseId, sessionId, fields);
+  return { ok: true };
 });
 
 /** The lecturer's screen asks for the code that is valid right now. */
@@ -52,16 +103,16 @@ export const getCode = onCall(async (request) => {
   const { courseId, sessionId } = request.data;
   await requireLecturer(courseId, uid);
   const [session, secret] = await Promise.all([sessionRef(courseId, sessionId).get(), secretRef(courseId, sessionId).get()]);
-  if (!session.exists || session.data().status !== "open") throw new HttpsError("failed-precondition", "Attendance is not open.");
+  if (!session.exists || session.data().status !== "open" || !session.data().attendanceOpen) throw new HttpsError("failed-precondition", "Attendance is not open.");
   const period = session.data().codePeriodSec;
   const now = Date.now();
-  return { code: currentCode(secret.data().secret, now, period), secondsLeft: secondsLeft(now, period), periodSec: period };
+  return { code: currentCode(secret.data().secret, now, period), msLeft: msLeft(now, period), periodSec: period };
 });
 
 /** A student sends the code they typed. The check happens here, on the server. */
 export const confirmAttendance = onCall(async (request) => {
   const uid = need(request);
-  const { courseId, sessionId, code } = request.data;
+  const { courseId, sessionId, code, location } = request.data;
   const attRef = db.doc(`courses/${courseId}/sessions/${sessionId}/attendance/${uid}`);
 
   return db.runTransaction(async (tx) => {
@@ -72,21 +123,86 @@ export const confirmAttendance = onCall(async (request) => {
       tx.get(attRef),
     ]);
     if (!member.exists) throw new HttpsError("permission-denied", "Join the course first.");
-    if (!session.exists || session.data().status !== "open") throw new HttpsError("failed-precondition", "Attendance is closed.");
-    if (att.exists && att.data().codeOk) return { ok: true, already: true };
+    if (!session.exists || session.data().status !== "open" || !session.data().attendanceOpen) throw new HttpsError("failed-precondition", "Attendance is closed.");
+    const prev = att.exists ? att.data() : {};
+    // Verified or approved by the lecturer: nothing more to do. Otherwise the student may retry (for example after enabling location).
+    if (prev.codeOk && (prev.status === "VERIFIED" || prev.overridden)) return { ok: true, already: true, status: prev.status };
 
-    const attempts = att.exists ? att.data().attempts ?? 0 : 0;
+    const attempts = prev.attempts ?? 0;
     if (attempts >= SETTINGS.maxWrongAttempts) return { ok: false, locked: true };
 
-    if (acceptsCode(secret.data().secret, code, Date.now(), session.data().codePeriodSec, SETTINGS.graceSlices)) {
-      tx.set(attRef, {
-        uid, name: member.data().name, email: member.data().email,
-        codeOk: true, status: "UNVERIFIED_LOCATION", note: "location not checked yet",
-        confirmedAt: FieldValue.serverTimestamp(), attempts,
-      });
-      return { ok: true };
+    const codeNeeded = session.data().requireCode !== false;     // the lecturer can turn the code off in settings
+    if (codeNeeded && !acceptsCode(secret.data().secret, code, Date.now(), session.data().codePeriodSec, SETTINGS.graceSlices)) {
+      tx.set(attRef, { uid, codeOk: prev.codeOk ?? false, attempts: attempts + 1 }, { merge: true });
+      return { ok: false, remaining: SETTINGS.maxWrongAttempts - attempts - 1 };
     }
-    tx.set(attRef, { uid, codeOk: false, attempts: attempts + 1 }, { merge: true });
-    return { ok: false, remaining: SETTINGS.maxWrongAttempts - attempts - 1 };
+
+    const point = cleanPoint(location);
+    const d = decideStatus(point, secret.data().lecturerLocation, session.data().maxDistanceM ?? SETTINGS.maxDistanceM);
+    tx.set(attRef, {
+      uid, name: member.data().name, email: member.data().email, codeOk: true,
+      status: d.status, distanceM: d.distanceM, accuracyM: point?.accuracy ?? null, note: d.note,
+      confirmedAt: prev.confirmedAt ?? FieldValue.serverTimestamp(), attempts,
+    }, { merge: true });
+    return { ok: true, status: d.status, distanceM: d.distanceM };
   });
+});
+
+/** The lecturer approves or rejects a student by hand. The record keeps a note that it was a manual decision. */
+export const overrideStatus = onCall(async (request) => {
+  const uid = need(request);
+  const { courseId, sessionId, studentId, status } = request.data;
+  await requireLecturer(courseId, uid);
+  if (!["VERIFIED", "REJECTED"].includes(status)) throw new HttpsError("invalid-argument", "Bad status.");
+  const ref = db.doc(`courses/${courseId}/sessions/${sessionId}/attendance/${studentId}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "No record for this student.");
+  await ref.update({ status, overridden: true, note: "set by the lecturer", overriddenAt: FieldValue.serverTimestamp() });
+  return { ok: true };
+});
+
+/** Every minute: send the check-in to lectures whose time has come, and pick the time of the next one. */
+export const pingScheduler = onSchedule({ schedule: "every 1 minutes", maxInstances: 1 }, async () => {
+  const due = await db.collection("activeLectures").where("nextPingAt", "<=", Timestamp.now()).get();
+  for (const d of due.docs) {
+    const { courseId, sessionId } = d.data();
+    const sref = sessionRef(courseId, sessionId);
+    const snap = await sref.get();
+    if (!snap.exists || snap.data().status !== "open") { await d.ref.delete(); continue; }   // lecture ended
+    const s = snap.data();
+    const now = Date.now();
+    const number = (s.pingCount ?? 0) + 1;
+    const next = Timestamp.fromMillis(now + pingDelayMs(s.pingIntervalMin));
+    const batch = db.batch();
+    batch.set(sref.collection("pings").doc(), {
+      number, createdAt: Timestamp.fromMillis(now), expiresAt: Timestamp.fromMillis(now + s.pingWindowSec * 1000),
+    });
+    batch.update(sref, { pingCount: number, nextPingAt: next });
+    batch.update(d.ref, { nextPingAt: next });
+    await batch.commit();
+  }
+});
+
+/** A student answers a check-in. Location only, no code. The answer must come in time. */
+export const answerPing = onCall(async (request) => {
+  const uid = need(request);
+  const { courseId, sessionId, pingId, location } = request.data;
+  const sref = sessionRef(courseId, sessionId);
+  const [member, session, secret, ping, att, old] = await Promise.all([
+    db.doc(`courses/${courseId}/members/${uid}`).get(), sref.get(), secretRef(courseId, sessionId).get(),
+    sref.collection("pings").doc(pingId).get(), sref.collection("attendance").doc(uid).get(),
+    sref.collection("pingAnswers").doc(`${pingId}_${uid}`).get(),
+  ]);
+  if (!member.exists) throw new HttpsError("permission-denied", "Join the course first.");
+  if (!session.exists || session.data().status !== "open" || !ping.exists) throw new HttpsError("failed-precondition", "This check-in is over.");
+  if (!att.exists || !att.data().codeOk) throw new HttpsError("failed-precondition", "Confirm attendance first.");
+  if (!answerInTime(ping.data().expiresAt.toMillis(), Date.now(), SETTINGS.pingGraceMs)) return { ok: false, expired: true };
+  if (old.exists && old.data().status === "VERIFIED") return { ok: true, already: true, status: "VERIFIED" };
+
+  const d = decideStatus(cleanPoint(location), secret.data().lecturerLocation, session.data().maxDistanceM ?? SETTINGS.maxDistanceM);
+  await old.ref.set({
+    pingId, uid, name: member.data().name, status: d.status, distanceM: d.distanceM, note: d.note,
+    answeredAt: FieldValue.serverTimestamp(),
+  });
+  return { ok: true, status: d.status, distanceM: d.distanceM };
 });

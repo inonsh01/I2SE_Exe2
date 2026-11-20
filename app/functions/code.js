@@ -27,3 +27,6 @@ export function acceptsCode(secret, input, nowMs, periodSec, graceSlices = 1) {
   }
   return ok;
 }
+
+/** Milliseconds until the current code stops being the newest one. */
+export const msLeft = (nowMs, periodSec) => periodSec * 1000 - (nowMs % (periodSec * 1000));

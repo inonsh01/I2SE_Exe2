@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codeFor, currentCode, acceptsCode, sliceOf, secondsLeft } from "./code.js";
+import { codeFor, currentCode, acceptsCode, sliceOf, secondsLeft, msLeft } from "./code.js";
 
 const SECRET = "test-secret";
 const T = 1_700_000_000_000;
@@ -42,4 +42,11 @@ test("secondsLeft is between 1 and the period", () => {
     const s = secondsLeft(T + ms, 15);
     assert.ok(s >= 1 && s <= 15);
   }
+});
+
+test("msLeft counts down inside a slice and restarts at the next one", () => {
+  const start = sliceOf(T, 15) * 15_000;
+  assert.equal(msLeft(start, 15), 15_000);
+  assert.equal(msLeft(start + 4_000, 15), 11_000);
+  assert.equal(msLeft(start + 14_999, 15), 1);
 });

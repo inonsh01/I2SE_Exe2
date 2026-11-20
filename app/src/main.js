@@ -1,38 +1,15 @@
 import "./style.css";
-import QRCode from "qrcode";
-import { signIn, logOut, onUser, getRole, saveRole } from "./auth.js";
-import { closeSession, watchOpenSession } from "./sessions.js";
-import { startAttendance, getCode, confirmAttendance, watchAttendance, watchMyAttendance } from "./attendance.js";
-import { createCourse, getLecturerCourses, getCourse, joinCourse, getMemberships, watchMembers, joinLink } from "./courses.js";
+import { signIn, onUser, getRole, saveRole } from "./auth.js";
+import { joinCourse, getCourse, getMemberships } from "./courses.js";
+import { watchOpenSession } from "./sessions.js";
+import { confirmAttendance, watchMyAttendance, answerPing, watchLatestPing, watchMyPingAnswers } from "./attendance.js";
+import { getLocation } from "./location.js";
+import { lecturerHome, showSettings } from "./lecturer.js";
+import { esc, page, showError, stopWatching, watchers, timeOf, STATUS, setNavHandler } from "./ui.js";
 
-const watchers = [];
-const stopWatching = () => { while (watchers.length) watchers.pop()(); document.getElementById("prompt")?.remove(); };
 // A join link opened before sign-in is remembered until the student is signed in.
 const params = new URLSearchParams(location.search);
 if (params.get("course")) sessionStorage.setItem("pendingCourse", params.get("course"));
-
-const root = document.getElementById("app");
-const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-const FEATURES = [
-  { icon: "✅", title: "Attendance", text: "Rotating code and location check, export to a spreadsheet.", roles: ["lecturer", "student"] },
-  { icon: "💬", title: "Live comments", text: "Questions and comments during the lecture.", roles: ["lecturer", "student"] },
-  { icon: "📊", title: "Polls", text: "Quick polls with history.", roles: ["lecturer", "student"] },
-  { icon: "📝", title: "AI lecture summary", text: "Summary from a recording or transcript.", roles: ["lecturer"] },
-  { icon: "🧑‍💻", title: "AI homework review", text: "Review submissions and compare them.", roles: ["lecturer"] },
-];
-
-function page(content, user, role) {
-  const bar = user ? `
-    <header class="topbar">
-      <span class="brand">🎓 Classroom Tool</span>
-      ${role ? `<span class="badge">${role === "lecturer" ? "Lecturer" : "Student"}</span>` : ""}
-      ${user.photoURL ? `<img class="avatar" src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="avatar"></span>`}
-      <button id="logout">Sign out</button>
-    </header>` : "";
-  root.innerHTML = `${bar}<main>${content}</main>`;
-  document.getElementById("logout")?.addEventListener("click", logOut);
-}
 
 function showLogin() {
   stopWatching();
@@ -54,12 +31,13 @@ function showLogin() {
 }
 
 function showRolePicker(user, currentRole) {
+  stopWatching();
   page(`
     ${currentRole ? `<button id="back" class="link">← Back</button>` : ""}
     <h1>Welcome, ${esc(user.displayName ?? user.email)}</h1>
     <p class="sub">Who are you in this class?</p>
     <div class="grid">
-      <div class="card role" id="lecturer"><div class="icon">👩‍🏫</div><h3>I am the lecturer</h3><p>Open sessions and see results.</p></div>
+      <div class="card role" id="lecturer"><div class="icon">👩‍🏫</div><h3>I am the lecturer</h3><p>Manage courses and run lectures.</p></div>
       <div class="card role" id="student"><div class="icon">🙋</div><h3>I am a student</h3><p>Check in and join the class.</p></div>
     </div>`, user, currentRole);
   document.getElementById("back")?.addEventListener("click", () => showHome(user, currentRole));
@@ -70,52 +48,32 @@ function showRolePicker(user, currentRole) {
   }
 }
 
-async function showHome(user, role) {
-  stopWatching();
-  const cards = FEATURES.filter((f) => f.roles.includes(role)).map((f) => `
-    <div class="card disabled"><div class="icon">${f.icon}</div>
-      <h3>${f.title}<span class="soon">soon</span></h3><p>${f.text}</p></div>`).join("");
-  page(`
-    <h1>Hello, ${esc(user.displayName ?? user.email)}</h1>
-    <p class="sub">${role === "lecturer" ? "What would you like to do in class today?" : "Join your class when the lecturer opens a session."}</p>
-    <div id="course" class="card"><p>Loading course...</p></div>
-    <div id="attendance" class="card" hidden></div>
-    <h2>Features</h2>
-    <div class="grid">${cards}</div>
-    <p style="margin-top:2rem"><button id="switch">Switch role</button></p>`, user, role);
-  document.getElementById("switch").onclick = () => showRolePicker(user, role);
-  try {
-    role === "lecturer" ? await lecturerCourse(user) : await studentCourse(user);
-  } catch (e) {
-    document.getElementById("course").innerHTML = `<p class="error">${esc(e.message)}</p>`;
-  }
+let current = null;     // { user, role } of the signed-in person, used by the navigation bar
+setNavHandler((id) => {
+  if (!current) return;
+  const { user, role } = current;
+  if (id === "switch") return showRolePicker(user, role);
+  if (id === "settings") return showSettings(user);
+  return showHome(user, role);            // "courses" and "home"
+});
+
+function showHome(user, role) {
+  current = { user, role };
+  return role === "lecturer"
+    ? lecturerHome(user, () => showRolePicker(user, "lecturer"))
+    : studentHome(user);
 }
 
-async function lecturerCourse(user) {
-  const box = document.getElementById("course");
-  const [course] = await getLecturerCourses(user.uid); // demo: one course
-  if (!course) {
-    box.innerHTML = `<h3>Create your course</h3>
-      <p>Students join once with a link, then get a prompt whenever you open attendance.</p>
-      <p><input id="cname" placeholder="Course name" value="Introduction to Software Engineering"></p>
-      <button id="create" class="primary">Create course</button>`;
-    document.getElementById("create").onclick = async () => {
-      const name = document.getElementById("cname").value.trim();
-      if (!name) return;
-      await createCourse(user, name);
-      showHome(user, "lecturer");
-    };
-    return;
-  }
-  const link = joinLink(course.id);
-  box.innerHTML = `<h3>${esc(course.name)}</h3>
-    <p>Students joined: <strong id="count">0</strong></p>
-    <p>Join link: <input id="link" readonly value="${esc(link)}"> <button id="copy">Copy</button></p>
-    <canvas id="qr"></canvas>`;
-  QRCode.toCanvas(document.getElementById("qr"), link, { width: 180 });
-  document.getElementById("copy").onclick = () => navigator.clipboard.writeText(link);
-  watchers.push(watchMembers(course.id, (m) => { document.getElementById("count").textContent = m.length; }));
-  attendancePanel("lecturer", user, course);
+// ---------- Student ----------
+async function studentHome(user) {
+  stopWatching();
+  page(`
+    <h1>Hello, ${esc(user.displayName ?? user.email)}</h1>
+    <p class="sub">Join your class when the lecturer sends the attendance alert.</p>
+    <div id="course" class="card"><p>Loading course...</p></div>
+    <div id="attendance" class="card" hidden></div>`, user, "student", "home");
+  try { await studentCourse(user); }
+  catch (e) { document.getElementById("course").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
 async function studentCourse(user) {
@@ -134,122 +92,132 @@ async function studentCourse(user) {
   box.innerHTML = m
     ? `<h3>${esc(m.courseName)}</h3><p>You are in this course. Keep this page open to get the attendance prompt.</p>`
     : `<h3>No course yet</h3><p>Open the join link or scan the QR code that the lecturer shows.</p>`;
-  if (m) attendancePanel("student", user, { id: m.id, name: m.courseName });
+  if (m) attendancePanel(user, { id: m.id, name: m.courseName });
 }
 
-const timeOf = (ts) => ts?.toDate ? ts.toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "now";
-
-/** The attendance card. Lecturer: start, big rotating code, live count, close. Student: status and a prompt to type the code. */
-function attendancePanel(role, user, course) {
+function attendancePanel(user, course) {
   const box = document.getElementById("attendance");
   if (!box) return;
   box.hidden = false;
-  let inner = () => {};                       // cleans what belongs to the current open session
+  let inner = () => {};                       // cleans what belongs to the current lecture
   watchers.push(() => inner());
-
   watchers.push(watchOpenSession(course.id, (session) => {
     inner(); inner = () => {};
-    if (role === "lecturer") lecturerView(box, user, course, session, (f) => { inner = f; });
-    else studentView(box, user, course, session, (f) => { inner = f; });
+    studentView(box, user, course, session, (f) => { inner = f; });
   }, (e) => { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }));
-}
-
-function lecturerView(box, user, course, session, setCleanup) {
-  if (!session) {
-    box.innerHTML = `<h3>✅ Attendance</h3><p>Students who joined the course get a prompt on their screen.</p>
-      <button id="start" class="primary">Start attendance</button>`;
-    document.getElementById("start").onclick = (e) => {
-      e.target.disabled = true; e.target.textContent = "Starting...";
-      startAttendance({ courseId: course.id }).catch(showError);
-    };
-    return;
-  }
-  box.innerHTML = `<h3>✅ Attendance is open</h3>
-    <p>Opened at ${timeOf(session.openedAt)}. Show this code to the class.</p>
-    <div id="code" class="bigcode">------</div>
-    <div class="bar"><div id="bar"></div></div>
-    <p>Confirmed students: <strong id="confirmed">0</strong></p>
-    <button id="close" class="primary">Close attendance</button>`;
-  document.getElementById("close").onclick = (e) => {
-    e.target.disabled = true; closeSession(course.id, session.id).catch(showError);
-  };
-
-  let left = 0, period = session.codePeriodSec || 15, busy = false;
-  const refresh = async () => {
-    if (busy) return; busy = true;
-    try { const r = await getCode({ courseId: course.id, sessionId: session.id });
-      document.getElementById("code").textContent = r.code; left = r.secondsLeft; period = r.periodSec;
-    } catch (e) { document.getElementById("code").textContent = "error"; }
-    busy = false;
-  };
-  const tick = setInterval(() => {
-    left -= 1;
-    if (left <= 0) refresh();
-    const bar = document.getElementById("bar");
-    if (bar) bar.style.width = `${Math.max(0, left) / period * 100}%`;
-  }, 1000);
-  refresh();
-  const stopCount = watchAttendance(course.id, session.id, (list) => {
-    const el = document.getElementById("confirmed"); if (el) el.textContent = list.length;
-  });
-  setCleanup(() => { clearInterval(tick); stopCount(); });
 }
 
 function studentView(box, user, course, session, setCleanup) {
   document.getElementById("prompt")?.remove();
-  if (!session) {
-    box.innerHTML = `<h3>✅ Attendance</h3><p>No attendance is open right now. Keep this page open.</p>`;
+  if (!session || !session.attendanceOpen) {
+    box.innerHTML = session
+      ? `<h3>🟢 Lecture in progress</h3><p>${esc(session.title)}. Attendance is not open right now. Keep this page open.</p>`
+      : `<h3>✅ Attendance</h3><p>No lecture is running right now. Keep this page open.</p>`;
     return;
   }
   const stop = watchMyAttendance(course.id, session.id, user.uid, (mine) => {
-    if (mine) {
+    if (mine?.status === "VERIFIED") {
       document.getElementById("prompt")?.remove();
       box.innerHTML = `<h3>✅ Attendance confirmed</h3><p>Recorded at ${timeOf(mine.confirmedAt)}.</p>`;
+    } else if (mine) {
+      document.getElementById("prompt")?.remove();
+      const text = mine.status === "REJECTED"
+        ? `You seem to be far from the lecturer${mine.distanceM != null ? ` (${mine.distanceM} m)` : ""}. The lecturer can approve you manually.`
+        : "Your code is correct, but your location was not shared, so presence is not fully confirmed.";
+      box.innerHTML = `<h3>${mine.overridden ? "✅" : "⚠️"} Attendance recorded: ${STATUS[mine.status]?.[0]}</h3><p>${text}</p>
+        ${mine.overridden ? "" : '<button id="enter">Try again with location</button>'}`;
+      document.getElementById("enter")?.addEventListener("click", () => showStudentPrompt(course, session, true));
     } else {
-      box.innerHTML = `<h3>✅ Attendance is open</h3><p>Opened at ${timeOf(session.openedAt)}.</p>
-        <button id="enter" class="primary">Enter the code</button>`;
+      box.innerHTML = `<h3>🔔 Attendance is open</h3><p>${session.requireCode === false ? "Tap to confirm that you are here." : "Enter the code that the lecturer shows."}</p>
+        <div class="actions"><button id="enter" class="primary">${session.requireCode === false ? "Confirm I am here" : "Enter the code"}</button></div>`;
       document.getElementById("enter").onclick = () => showStudentPrompt(course, session, true);
       showStudentPrompt(course, session, false);
     }
   });
-  setCleanup(() => { stop(); document.getElementById("prompt")?.remove(); });
+  const stopPings = session.pingScheduled ? watchPingPrompts(course, session, user) : () => {};
+  setCleanup(() => { stop(); stopPings(); document.getElementById("prompt")?.remove(); });
+}
+
+/** Check-ins: when the newest one is open and not answered yet, the student sees "are you still here?". */
+function watchPingPrompts(course, session, user) {
+  let latest = null, answered = new Set(), hasRecord = false, timer = null;
+  const close = () => { clearTimeout(timer); document.getElementById("pingprompt")?.remove(); };
+  const evaluate = () => {
+    const open = latest && !answered.has(latest.id) && Date.now() < latest.expiresAt.toMillis();
+    if (!hasRecord || !open) return close();
+    if (document.getElementById("pingprompt")?.dataset.ping === latest.id) return;
+    close();
+    const el = document.createElement("div");
+    el.id = "pingprompt"; el.className = "overlay"; el.dataset.ping = latest.id;
+    el.innerHTML = `<div class="card dialog"><div class="icon">👋</div><h2>Are you still here?</h2>
+      <p>Tap the button within <strong id="secs"></strong> seconds. Allow location when asked.</p>
+      <p id="pmsg" class="error"></p>
+      <button id="here" class="primary">I am here</button></div>`;
+    document.body.appendChild(el);
+    const ping = latest;
+    const tick = () => {
+      const left = Math.ceil((ping.expiresAt.toMillis() - Date.now()) / 1000);
+      if (left <= 0) return close();
+      const s = document.getElementById("secs"); if (s) s.textContent = left;
+      timer = setTimeout(tick, 500);
+    };
+    tick();
+    document.getElementById("here").onclick = async (e) => {
+      const msg = document.getElementById("pmsg");
+      e.target.disabled = true; e.target.textContent = "Getting your location...";
+      try {
+        const location = await getLocation();
+        e.target.textContent = "Sending...";
+        const r = await answerPing({ courseId: course.id, sessionId: session.id, pingId: ping.id, location });
+        if (r.ok || r.expired) { answered.add(ping.id); return close(); }
+      } catch (err) { msg.textContent = err.message; }
+      e.target.disabled = false; e.target.textContent = "I am here";
+    };
+  };
+  const stops = [
+    watchMyAttendance(course.id, session.id, user.uid, (mine) => { hasRecord = !!mine; evaluate(); }),
+    watchLatestPing(course.id, session.id, (p) => { latest = p; evaluate(); }),
+    watchMyPingAnswers(course.id, session.id, user.uid, (list) => { answered = new Set(list.map((a) => a.pingId)); evaluate(); }),
+  ];
+  return () => { stops.forEach((f) => f()); close(); };
 }
 
 const dismissed = new Set();
 function showStudentPrompt(course, session, force) {
   if (document.getElementById("prompt")) return;
   if (!force && dismissed.has(session.id)) return;
+  const needCode = session.requireCode !== false;
   const el = document.createElement("div");
   el.id = "prompt";
   el.className = "overlay";
   el.innerHTML = `<div class="card dialog"><div class="icon">🔔</div><h2>Attendance is open</h2>
-    <p>Enter the 6-digit code shown by the lecturer.</p>
-    <input id="codeinput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="codeinput">
+    ${needCode
+      ? `<p>Enter the 6-digit code shown by the lecturer. Allow location when asked, to confirm you are in the room.</p>
+         <input id="codeinput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="codeinput">`
+      : `<p>Tap confirm to record that you are here. Allow location when asked, to confirm you are in the room.</p>`}
     <p id="msg" class="error"></p>
     <button id="send" class="primary">Confirm</button>
     <button id="later">Not now</button></div>`;
   document.body.appendChild(el);
-  const input = document.getElementById("codeinput");
+  const input = document.getElementById("codeinput") ?? { value: "", addEventListener() {}, focus() {} };
   input.focus();
   document.getElementById("later").onclick = () => { dismissed.add(session.id); el.remove(); };
   const send = async () => {
     const msg = document.getElementById("msg"), btn = document.getElementById("send");
-    if (!/^\d{6}$/.test(input.value)) { msg.textContent = "Enter 6 digits."; return; }
-    btn.disabled = true; btn.textContent = "Checking..."; msg.textContent = "";
+    if (needCode && !/^\d{6}$/.test(input.value)) { msg.textContent = "Enter 6 digits."; return; }
+    btn.disabled = true; msg.textContent = "";
     try {
-      const r = await confirmAttendance({ courseId: course.id, sessionId: session.id, code: input.value });
-      if (r.ok) return;                       // the live listener replaces the dialog
+      btn.textContent = "Getting your location...";
+      const location = await getLocation();
+      btn.textContent = "Checking...";
+      const r = await confirmAttendance({ courseId: course.id, sessionId: session.id, code: input.value, location });
+      if (r.ok) { el.remove(); return; }
       msg.textContent = r.locked ? "Too many wrong codes. Ask the lecturer." : `Wrong code. ${r.remaining} attempts left.`;
     } catch (e) { msg.textContent = e.message; }
     btn.disabled = false; btn.textContent = "Confirm";
   };
   document.getElementById("send").onclick = send;
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
-}
-
-function showError(e) {
-  page(`<div class="center"><h1>Something went wrong</h1><p class="error">${esc(e.message)}</p>
-    <button class="primary" onclick="location.reload()">Try again</button></div>`);
 }
 
 onUser(async (user) => {

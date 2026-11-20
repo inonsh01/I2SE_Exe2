@@ -123,7 +123,9 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 |---|---|
 | AUTH-01 to AUTH-04 | UT-19, IT-02, MT-01, MT-02, MT-11 |
 | AUTH-05, AUTH-06, AUTH-08 | IT-02 (a non-member cannot read course data), demo |
-| AUTH-07 | Not in the demo (Could) |
+| AUTH-07, AUTH-09 | Demo |
+| ATT-09, ATT-10, CFG-06 | UT (check-in delay, answer in time with grace, settings validation), demo with developer mode |
+| CFG-04, CFG-05 | UT (settings validation: limits, defaults, code off only by an explicit false), demo |
 | ATT-01 to ATT-07 | UT-01 to UT-06, IT-01, MT-04, MT-05, MT-07 |
 | ATT-11, ATT-12 | UT-09, IT-01, MT-08 |
 | CMT-01 to CMT-03 | UT-10, UT-11, IT-03, MT-01 |
