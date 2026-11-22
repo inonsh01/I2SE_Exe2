@@ -9,5 +9,8 @@ export const SETTINGS = {
   devPingIntervalMin: 1,       // developer mode: a check-in every minute, to test and demo
   pingWindowSec: 60,           // time a student has to answer a check-in
   pingGraceMs: 3000,           // extra time for an answer that is slow on the network
+  aiModels: ["gemini-3.8-flash", "gemini-3.5-flash-lite"],   // tried in order; models change fast, so this is a setting
+  aiDailyLimit: 60,            // most AI requests per day for the whole project (cost protection)
+  aiTimeoutMs: 120000,         // wait for one AI answer
   maxWrongAttempts: 5,         // per student per session, stops guessing
 };

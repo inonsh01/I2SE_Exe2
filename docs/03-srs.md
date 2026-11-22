@@ -141,6 +141,8 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | VID-06 | Greetings, small talk and administrative chatter are left out of the summary. Speakers do not need to be identified | Must | I |
 | VID-07 | Processing runs in the background. The lecturer sees its progress (waiting, running, done, failed) and the result when ready | Must | D |
 | VID-08 | Large files are uploaded directly to storage in resumable parts, so an interrupted upload continues where it stopped | Should | T |
+| VID-10 | The summary is shown on screen and can be downloaded as a Markdown file. The screen says that it was written by AI and should be checked | Should | D |
+| VID-11 | The number of AI requests per day for the whole project is limited by a setting (cost protection). When the limit or the free quota of the AI service is reached, the lecturer sees a plain message and the job is marked failed. If one AI model is not available or busy, the next model in a configurable list is tried | Must | T |
 | VID-09 | The demo includes a side-by-side comparison with the automatic summary of the video-meeting tool | Should | D |
 
 ### 3.6 Homework review (HWK)

@@ -5,6 +5,7 @@ import { closeSession, closeAttendance, watchOpenSession } from "./sessions.js";
 import { startLecture, openAttendance, getCode, overrideStatus, watchAttendance, getLastSession, watchPings, watchPingAnswers } from "./attendance.js";
 import { getLocation } from "./location.js";
 import { mountLecturerComments } from "./comments.js";
+import { showSummaries } from "./summaryView.js";
 import { mountLecturerPolls, closeActivePoll, showPollHistory } from "./pollsView.js";
 import { getPrefs, savePrefs, PREF_LIMITS } from "./prefs.js";
 import { buildRows, toCsv, downloadCsv } from "./exportCsv.js";
@@ -75,12 +76,13 @@ function showCourse(course) {
   page(`<button id="back" class="link">← Courses</button>
     <h1>${esc(course.name)}</h1>
     <p class="sub">Students joined: <strong id="count">0</strong></p>
-    <div class="actions" style="margin:0 0 1.4rem"><button id="copy">🔗 Copy link</button><button id="qrbtn">▦ Show QR on full screen</button><button id="hist">📊 Poll history</button></div>
+    <div class="actions" style="margin:0 0 1.4rem"><button id="copy">🔗 Copy link</button><button id="qrbtn">▦ Show QR on full screen</button><button id="hist">📊 Poll history</button><button id="sums">📝 AI summaries</button></div>
     <div class="card" id="lecture"><p class="muted">Loading...</p></div>
     <div class="card" id="last" hidden></div>`, user, "lecturer");
   document.getElementById("back").onclick = showCourses;
   document.getElementById("qrbtn").onclick = () => showQr(course, link);
   document.getElementById("hist").onclick = () => showPollHistory(user, course, () => showCourse(course));
+  document.getElementById("sums").onclick = () => showSummaries(user, course, () => showCourse(course));
   document.getElementById("copy").onclick = async (e) => {
     await navigator.clipboard.writeText(link);
     e.target.textContent = "✔ Copied";
@@ -129,7 +131,6 @@ const exportName = (session) => `attendance-${(session.openedAt?.toDate?.() ?? n
 const exportFile = (session, records, ping) => downloadCsv(exportName(session), toCsv(buildRows(records, courseMembers), ping));
 
 // ---------- A running lecture ----------
-const SOON = [["📝", "AI lecture summary"]];
 
 function showLecture(course, sessionId) {
   stopWatching();
@@ -142,10 +143,11 @@ function showLecture(course, sessionId) {
     <div class="card" id="pingcard" hidden></div>
     <div class="card" id="polls"></div>
     <div class="card" id="comments"></div>
-    <h2>Coming next</h2>
-    <div class="grid">${SOON.map(([i, t]) => `<div class="card disabled"><div class="icon">${i}</div><h3>${t}<span class="soon">soon</span></h3></div>`).join("")}</div>
+    <div class="card"><h3>📝 AI lecture summary</h3><p>After the lecture, give the transcript and get a structured summary.</p>
+      <div class="actions"><button id="sumbtn">Open AI summary</button></div></div>
     <div class="actions" style="margin-top:2rem"><button id="end" class="danger">End lecture</button></div>`, user, "lecturer", "courses");
   document.getElementById("back").onclick = showCourses;
+  document.getElementById("sumbtn").onclick = () => showSummaries(user, course, () => showLecture(course, sessionId));
   document.getElementById("qrbtn").onclick = () => showQr(course, link);
   document.getElementById("copy").onclick = async (e) => {
     await navigator.clipboard.writeText(link);

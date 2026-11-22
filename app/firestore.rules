@@ -102,6 +102,11 @@ service cloud.firestore {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
       allow write: if false;
     }
+    // AI summaries: only the lecturer of the course reads them. Jobs are written by functions only.
+    match /courses/{courseId}/summaryJobs/{jobId} {
+      allow read: if signedIn() && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid;
+      allow write: if false;
+    }
     // The secret behind the codes lives in sessions/{id}/private and has no rule: nobody on the web can read it.
     // Rules for comments and polls are added in later steps.
   }

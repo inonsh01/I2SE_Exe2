@@ -31,8 +31,8 @@ export function toCsv(rows, ping = { pings: [], answers: [] }) {
   return "\ufeff" + [head.map(cell).join(","), ...lines].join("\r\n");
 }
 
-export function downloadCsv(filename, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+export function downloadCsv(filename, text, type = "text/csv;charset=utf-8") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = Object.assign(document.createElement("a"), { href: url, download: filename });
   document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 }

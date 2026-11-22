@@ -1,4 +1,5 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { defineSecret } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { initializeApp } from "firebase-admin/app";
@@ -9,6 +10,10 @@ import { currentCode, acceptsCode, msLeft } from "./code.js";
 import { normalizePrefs } from "./prefs.js";
 import { pingDelayMs, answerInTime } from "./pings.js";
 import { validatePoll } from "./polls.js";
+import { AIError } from "./ai/errors.js";
+import { GeminiProvider } from "./ai/gemini.js";
+import { AIGateway } from "./ai/gateway.js";
+import { SummaryJob, MAX_TRANSCRIPT_CHARS } from "./jobs/summary.js";
 import { cleanPoint, decideStatus } from "./geo.js";
 
 setGlobalOptions({ region: SETTINGS.region, maxInstances: SETTINGS.maxInstances });
@@ -284,4 +289,45 @@ export const closePoll = onCall(async (request) => {
   if (!poll.exists) throw new HttpsError("not-found", "Poll not found.");
   await ref.update({ status: "closed", closedAt: FieldValue.serverTimestamp() });
   return { ok: true };
+});
+
+// ---------- AI ----------
+const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
+
+/** Counts AI requests per day for the whole project and refuses above the cap. */
+const aiUsage = {
+  async take() {
+    const ref = db.doc(`usage/ai-${new Date().toISOString().slice(0, 10)}`);
+    await db.runTransaction(async (tx) => {
+      const n = (await tx.get(ref)).data()?.count ?? 0;
+      if (n >= SETTINGS.aiDailyLimit) throw new AIError("limit", "daily cap");
+      tx.set(ref, { count: n + 1 });
+    });
+  },
+};
+
+const makeGateway = () => new AIGateway({
+  provider: new GeminiProvider({ apiKey: GEMINI_API_KEY.value(), timeoutMs: SETTINGS.aiTimeoutMs }),
+  models: SETTINGS.aiModels, usage: aiUsage,
+});
+
+/**
+ * The lecturer gives a transcript (text). The job document is created first, so the screen shows its progress,
+ * then the work runs. The browser does not need to wait for it: it watches the job document.
+ */
+export const createSummaryJob = onCall({ secrets: [GEMINI_API_KEY], timeoutSeconds: 540, memory: "512MiB" }, async (request) => {
+  const uid = need(request);
+  const { courseId, title, text, language } = request.data;
+  await requireLecturer(courseId, uid);
+  const body = String(text ?? "").trim();
+  if (body.length < 50) throw new HttpsError("invalid-argument", "The text is too short to summarize.");
+  if (body.length > MAX_TRANSCRIPT_CHARS) throw new HttpsError("invalid-argument", "The text is too long.");
+
+  const jobRef = db.collection(`courses/${courseId}/summaryJobs`).doc();
+  await jobRef.set({
+    title: String(title || "Lecture summary").slice(0, 120), status: "waiting", progress: "Waiting", sourceChars: body.length,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  await new SummaryJob(jobRef, { gateway: makeGateway(), text: body, language: language || "same" }).execute();
+  return { jobId: jobRef.id };
 });
