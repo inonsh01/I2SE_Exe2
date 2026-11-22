@@ -107,6 +107,17 @@ service cloud.firestore {
       allow read: if signedIn() && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid;
       allow write: if false;
     }
+    // Homework review: the lecturer reads everything. A student reads only a finished review that carries their own e-mail.
+    match /courses/{courseId}/reviewBatches/{batchId} {
+      allow read: if signedIn() && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid;
+      allow write: if false;
+    }
+    match /courses/{courseId}/reviews/{reviewId} {
+      allow read: if signedIn() && (
+        get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+        || (resource.data.status == 'done' && request.auth.token.email != null && request.auth.token.email.lower() == resource.data.studentEmail));
+      allow write: if false;
+    }
     // The secret behind the codes lives in sessions/{id}/private and has no rule: nobody on the web can read it.
     // Rules for comments and polls are added in later steps.
   }

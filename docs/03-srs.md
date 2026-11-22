@@ -157,6 +157,9 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | HWK-06 | A student sees only their own review and an anonymous comparison (for example, "stronger than most of the class in tests"). The lecturer sees everything | Must | T |
 | HWK-07 | Reviews are processed in the background with visible progress | Must | D |
 | HWK-08 | A repository that cannot be fetched is reported clearly and does not stop the other reviews | Must | T |
+| HWK-09 | A list line may start with the student's e-mail; the student sees the finished review when they sign in with that e-mail. Without an e-mail only the lecturer sees it | Must | T |
+| HWK-10 | The weighted total score is computed by the system from the per-criterion scores, not by the AI | Should | T |
+| HWK-11 | A run that is cut by the time limit continues where it stopped; a review stuck in "running" is put back in the queue | Should | T |
 
 ### 3.7 Settings (CFG)
 

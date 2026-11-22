@@ -14,6 +14,8 @@ import { AIError } from "./ai/errors.js";
 import { GeminiProvider } from "./ai/gemini.js";
 import { AIGateway } from "./ai/gateway.js";
 import { SummaryJob, MAX_TRANSCRIPT_CHARS } from "./jobs/summary.js";
+import { ReviewJob, parseCriteria, classStats, anonComparison, buildComparisonPrompt, parseComparison } from "./jobs/review.js";
+import { parseRepoList, fetchRepoFiles } from "./repo.js";
 import { cleanPoint, decideStatus } from "./geo.js";
 
 setGlobalOptions({ region: SETTINGS.region, maxInstances: SETTINGS.maxInstances });
@@ -330,4 +332,96 @@ export const createSummaryJob = onCall({ secrets: [GEMINI_API_KEY], timeoutSecon
   });
   await new SummaryJob(jobRef, { gateway: makeGateway(), text: body, language: language || "same" }).execute();
   return { jobId: jobRef.id };
+});
+
+// ---- Homework review ----
+
+/** The lecturer gives the assignment, the criteria and a list of repositories. Only creates the documents; runReviews does the work. */
+export const createReviewBatch = onCall(async (request) => {
+  const uid = need(request);
+  const { courseId, title, assignment, criteria, repos, language } = request.data;
+  await requireLecturer(courseId, uid);
+  const list = parseRepoList(repos, SETTINGS.maxReposPerBatch);
+  if (!list.items.length) throw new HttpsError("invalid-argument", "No GitHub repository links were found.");
+  const batchRef = db.collection(`courses/${courseId}/reviewBatches`).doc();
+  const writes = db.batch();
+  writes.set(batchRef, {
+    title: String(title || "Homework review").slice(0, 120), assignment: String(assignment ?? "").slice(0, 8000),
+    criteria: parseCriteria(criteria), language: language || "same", status: "waiting",
+    progress: { total: list.items.length, done: 0, failed: 0 }, skipped: list.skipped.slice(0, 20), tooMany: list.tooMany,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  for (const it of list.items) {
+    writes.set(db.collection(`courses/${courseId}/reviews`).doc(), {
+      batchId: batchRef.id, studentEmail: it.email, repoUrl: it.url, owner: it.owner, repo: it.repo, status: "waiting", createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+  await writes.commit();
+  return { batchId: batchRef.id, total: list.items.length };
+});
+
+/** Takes one waiting review for this run. Two runs can never take the same one. */
+const claimReview = (ref) => db.runTransaction(async (tx) => {
+  const snap = await tx.get(ref);
+  if (snap.data()?.status !== "waiting") return false;
+  tx.update(ref, { status: "running", startedAt: FieldValue.serverTimestamp() });
+  return true;
+});
+
+async function finishBatch(courseId, batchId, batch, gateway) {
+  const col = db.collection(`courses/${courseId}/reviews`);
+  const done = (await col.where("batchId", "==", batchId).where("status", "==", "done").get()).docs;
+  const totals = done.map((d) => d.data().result?.total);
+  const stats = classStats(totals);
+  const writes = db.batch();
+  done.forEach((d) => writes.update(d.ref, { anon: anonComparison(d.data().result?.total, totals) }));
+  await writes.commit();
+  let comparison = null;
+  if (done.length >= 2) {
+    try { comparison = (await gateway.generate(buildComparisonPrompt(done.map((d) => d.data().result), { language: batch.language }), { parse: parseComparison })).result; }
+    catch { comparison = null; }                      // the class comparison is a bonus; it never blocks the reviews
+  }
+  await db.doc(`courses/${courseId}/reviewBatches/${batchId}`).update({ status: "done", stats, comparison, finishedAt: FieldValue.serverTimestamp() });
+}
+
+/** Works through the waiting reviews of a batch for a limited time. The screen calls it again while `remaining` is above zero. */
+export const runReviews = onCall({ secrets: [GEMINI_API_KEY], timeoutSeconds: 540, memory: "1GiB" }, async (request) => {
+  const uid = need(request);
+  const { courseId, batchId } = request.data;
+  await requireLecturer(courseId, uid);
+  const batchRef = db.doc(`courses/${courseId}/reviewBatches/${batchId}`);
+  const batchSnap = await batchRef.get();
+  if (!batchSnap.exists) throw new HttpsError("not-found", "Batch not found.");
+  const batch = batchSnap.data();
+  if (batch.status === "done") return { remaining: 0, status: "done" };
+
+  const col = db.collection(`courses/${courseId}/reviews`);
+  const gateway = makeGateway();
+  const stale = Timestamp.fromMillis(Date.now() - SETTINGS.reviewStaleMin * 60_000);
+  for (const d of (await col.where("batchId", "==", batchId).where("status", "==", "running").get()).docs) {
+    if (!d.data().startedAt || d.data().startedAt < stale) await d.ref.update({ status: "waiting" });
+  }
+  await batchRef.update({ status: "running" });
+
+  const queue = (await col.where("batchId", "==", batchId).where("status", "==", "waiting").get()).docs.map((d) => d.ref);
+  const deadline = Date.now() + SETTINGS.reviewRunSeconds * 1000;
+  const worker = async () => {
+    while (queue.length && Date.now() < deadline) {
+      const ref = queue.shift();
+      if (!(await claimReview(ref))) continue;
+      const r = (await ref.get()).data();
+      await new ReviewJob(ref, {
+        gateway, fetchRepo: (args) => fetchRepoFiles(args), owner: r.owner, repo: r.repo, assignment: batch.assignment,
+        criteria: batch.criteria, budgetChars: SETTINGS.reviewBudgetChars, language: batch.language,
+      }).execute();
+    }
+  };
+  await Promise.all(Array.from({ length: SETTINGS.reviewConcurrency }, worker));
+
+  const all = (await col.where("batchId", "==", batchId).get()).docs.map((d) => d.data().status);
+  const count = (s) => all.filter((x) => x === s).length;
+  const remaining = count("waiting") + count("running");
+  await batchRef.update({ progress: { total: all.length, done: count("done"), failed: count("failed") } });
+  if (remaining === 0) { await finishBatch(courseId, batchId, batch, gateway); return { remaining: 0, status: "done" }; }
+  return { remaining, status: "running" };
 });

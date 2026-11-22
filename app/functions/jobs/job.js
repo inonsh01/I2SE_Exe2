@@ -14,7 +14,7 @@ export class Job {
       const result = await this.process((progress) => this.ref.update({ progress }));
       await this.ref.update({ status: "done", progress: "Done", result, finishedAt: this.stamp() });
     } catch (e) {
-      await this.ref.update({ status: "failed", error: e?.kind ? friendlyAIError(e) : "Something went wrong. Try again.", finishedAt: this.stamp() });
+      await this.ref.update({ status: "failed", error: e?.userMessage ?? (e?.kind ? friendlyAIError(e) : "Something went wrong. Try again."), finishedAt: this.stamp() });
     }
   }
 

@@ -7,6 +7,7 @@ import { getLocation } from "./location.js";
 import { lecturerHome, showSettings } from "./lecturer.js";
 import { mountStudentComments } from "./comments.js";
 import { mountStudentPolls } from "./pollsView.js";
+import { mountStudentReviews } from "./reviewView.js";
 import { esc, page, showError, stopWatching, watchers, timeOf, STATUS, setNavHandler } from "./ui.js";
 
 // A join link opened before sign-in is remembered until the student is signed in.
@@ -75,7 +76,8 @@ async function studentHome(user) {
     <div id="course" class="card"><p>Loading course...</p></div>
     <div id="attendance" class="card" hidden></div>
     <div id="polls" class="card" hidden></div>
-    <div id="comments" class="card" hidden></div>`, user, "student", "home");
+    <div id="comments" class="card" hidden></div>
+    <div id="myreviews" class="card" hidden></div>`, user, "student", "home");
   try { await studentCourse(user); }
   catch (e) { document.getElementById("course").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
@@ -99,6 +101,7 @@ async function studentCourse(user) {
   if (m) {
     attendancePanel(user, { id: m.id, name: m.courseName });
     watchers.push(mountStudentPolls(document.getElementById("polls"), user, { id: m.id, name: m.courseName }));
+    watchers.push(mountStudentReviews(document.getElementById("myreviews"), user, { id: m.id, name: m.courseName }));
     watchers.push(mountStudentComments(document.getElementById("comments"), user, { id: m.id, name: m.courseName }));
   }
 }

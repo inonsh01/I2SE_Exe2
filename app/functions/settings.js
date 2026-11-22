@@ -10,7 +10,12 @@ export const SETTINGS = {
   pingWindowSec: 60,           // time a student has to answer a check-in
   pingGraceMs: 3000,           // extra time for an answer that is slow on the network
   aiModels: ["gemini-3.8-flash", "gemini-3.5-flash-lite"],   // tried in order; models change fast, so this is a setting
-  aiDailyLimit: 60,            // most AI requests per day for the whole project (cost protection)
+  aiDailyLimit: 150,           // most AI requests per day for the whole project (cost protection)
   aiTimeoutMs: 120000,         // wait for one AI answer
+  reviewBudgetChars: 120000,   // how much of a repository is sent to the AI for one review
+  reviewConcurrency: 3,        // reviews running at the same time
+  reviewRunSeconds: 400,       // one run stops starting new reviews after this; the screen calls again for the rest
+  reviewStaleMin: 10,          // a review stuck in "running" this long is put back in the queue
+  maxReposPerBatch: 40,
   maxWrongAttempts: 5,         // per student per session, stops guessing
 };

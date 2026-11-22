@@ -9,6 +9,7 @@ import { attendanceCard, pingCard, exportFile, setCourseMembers } from "./attend
 import { mountLecturerComments, watchLatestSession } from "./comments.js";
 import { mountLecturerPolls, renderPollHistory } from "./pollsView.js";
 import { mountSummaries } from "./summaryView.js";
+import { mountHomework } from "./reviewView.js";
 import { loadStats } from "./stats.js";
 import { ratePercent, averageRate, breakdown } from "./statsMath.js";
 
@@ -211,7 +212,4 @@ function polls(box) {
 function summary(box) { ws.cleanup = mountSummaries(box, ws.user, ws.course); }
 
 // ---------- Homework review ----------
-function homework(box) {
-  box.innerHTML = `<h1>Homework review</h1><div class="card disabled"><div class="icon">🧑‍💻</div>
-    <h3>Coming soon <span class="soon">soon</span></h3><p>Give a list of student repositories and get an AI review of each one and a comparison across the class.</p></div>`;
-}
+function homework(box) { ws.cleanup = mountHomework(box, ws.user, ws.course); }
