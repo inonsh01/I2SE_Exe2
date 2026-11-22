@@ -45,3 +45,9 @@ export async function getPollHistory(courseId, maxSessions = 30) {
   }
   return out;
 }
+
+/** Closes every active poll of a session. Used when the lecture ends. */
+export async function closeActivePolls(courseId, sessionId) {
+  const snap = await getDocs(query(part(courseId, sessionId, "polls"), where("status", "==", "active")));
+  await Promise.all(snap.docs.map((d) => closePoll({ courseId, sessionId, pollId: d.id })));
+}

@@ -128,6 +128,7 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 | POL-01 to POL-07, POL-09 | UT (poll validation: 2 to 4 answers, no duplicates, length limits; percent and winners), IT (one vote per student, one active poll, a student cannot read counts of an open poll or other students' votes), demo |
 | CMT-01 to CMT-05, CMT-07 | UT (sorting by time and likes), IT-02 (anonymous comment has no author field, a non-member cannot read or write, update is refused), MT (offline comment is sent when the connection returns), demo |
 | ATT-09, ATT-10, CFG-06 | UT (check-in delay, answer in time with grace, settings validation), demo with developer mode |
+| CFG-07, CFG-08 | UT (attendance rate, average, split of statuses), demo |
 | CFG-04, CFG-05 | UT (settings validation: limits, defaults, code off only by an explicit false), demo |
 | ATT-01 to ATT-07 | UT-01 to UT-06, IT-01, MT-04, MT-05, MT-07 |
 | ATT-11, ATT-12 | UT-09, IT-01, MT-08 |

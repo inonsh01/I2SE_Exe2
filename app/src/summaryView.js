@@ -1,4 +1,4 @@
-import { esc, page, stopWatching, watchers, timeOf } from "./ui.js";
+import { esc, timeOf } from "./ui.js";
 import { createSummaryJob, watchSummaryJobs } from "./summaries.js";
 import { summaryToMarkdown } from "./summaryFormat.js";
 import { downloadCsv } from "./exportCsv.js";
@@ -17,10 +17,8 @@ function resultHtml(r) {
     <p class="hint">Written by AI (${esc(r.model || "")}). Check it before you rely on it.</p>`;
 }
 
-export function showSummaries(user, course, back) {
-  stopWatching();
-  page(`<button id="back" class="link">← ${esc(course.name)}</button>
-    <h1>AI lecture summary</h1>
+export function mountSummaries(box, user, course) {
+  box.innerHTML = `<h1>AI lecture summary</h1>
     <p class="sub">Paste the transcript of the lecture, or open a text file (.txt, .vtt, .srt). The summary is made in the background.</p>
     <div class="card">
       <label class="field">Title<input id="stitle" value="Lecture - ${new Date().toLocaleDateString("en-GB")}"></label>
@@ -30,8 +28,7 @@ export function showSummaries(user, course, back) {
       <p id="serr" class="error"></p>
       <div class="actions"><button id="screate" class="primary">Create summary</button></div>
     </div>
-    <h2>Summaries</h2><div id="jobs"><p class="muted">Loading...</p></div>`, user, "lecturer", "courses");
-  document.getElementById("back").onclick = back;
+    <h2>Summaries</h2><div id="jobs"><p class="muted">Loading...</p></div>`;
 
   const text = document.getElementById("stext");
   const count = () => { document.getElementById("scount").textContent = text.value ? `${text.value.length.toLocaleString()} characters` : ""; };
@@ -66,5 +63,5 @@ export function showSummaries(user, course, back) {
     if (o) { open = open === o ? null : o; render(); }
     if (d) { const j = jobs.find((x) => x.id === d); downloadCsv(`${j.title.replace(/[^\w\- ]+/g, "").trim() || "summary"}.md`, summaryToMarkdown(j.title, j.result), "text/markdown;charset=utf-8"); }
   };
-  watchers.push(watchSummaryJobs(course.id, (list) => { jobs = list; render(); }));
+  return watchSummaryJobs(course.id, (list) => { jobs = list; render(); });
 }

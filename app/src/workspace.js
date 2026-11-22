@@ -1,0 +1,217 @@
+import QRCode from "qrcode";
+import { esc, page, stopWatching, watchers, timeOf, showError } from "./ui.js";
+import { watchMembers, joinLink } from "./courses.js";
+import { watchOpenSession, closeSession } from "./sessions.js";
+import { startLecture, getLastSession } from "./attendance.js";
+import { closeActivePolls } from "./polls.js";
+import { getLocation } from "./location.js";
+import { attendanceCard, pingCard, exportFile, setCourseMembers } from "./attendanceView.js";
+import { mountLecturerComments, watchLatestSession } from "./comments.js";
+import { mountLecturerPolls, renderPollHistory } from "./pollsView.js";
+import { mountSummaries } from "./summaryView.js";
+import { loadStats } from "./stats.js";
+import { ratePercent, averageRate, breakdown } from "./statsMath.js";
+
+const SECTIONS = [
+  ["overview", "🏠", "Overview"], ["attendance", "✅", "Attendance"], ["comments", "💬", "Comments"],
+  ["polls", "📊", "Polls"], ["summary", "📝", "AI summary"], ["homework", "🧑‍💻", "Homework review"],
+];
+
+let ws = null;   // the open course: { user, course, section, session, members, cleanup }
+
+/** The course workspace: a side bar with every feature, and the selected feature on the right. */
+export function openWorkspace(user, course, onBack) {
+  stopWatching();
+  ws = { user, course, section: "overview", session: null, members: [], cleanup: () => {}, onBack };
+  page(`<div class="layout">
+      <aside class="sidebar">
+        <button class="side back" id="sideback">← All courses</button>
+        <div class="coursename">${esc(course.name)}</div>
+        ${SECTIONS.map(([id, icon, label]) => `<button class="side" data-section="${id}"><span>${icon}</span>${label}</button>`).join("")}
+      </aside>
+      <section id="content"></section>
+    </div>`, user, "lecturer", "courses");
+  document.querySelector("main").classList.add("wide");
+  document.getElementById("sideback").onclick = onBack;
+  document.querySelector(".sidebar").onclick = (e) => {
+    const id = e.target.closest("[data-section]")?.dataset.section;
+    if (id) go(id);
+  };
+  watchers.push(() => ws.cleanup());
+  watchers.push(watchMembers(course.id, (m) => {
+    ws.members = m; setCourseMembers(m);
+    const el = document.getElementById("count"); if (el) el.textContent = m.length;
+  }));
+  watchers.push(watchOpenSession(course.id, (s) => { ws.session = s; render(); }, showError));
+}
+
+const go = (id) => { ws.section = id; render(); };
+
+function render() {
+  ws.cleanup(); ws.cleanup = () => {};
+  document.querySelectorAll(".sidebar [data-section]").forEach((b) => b.classList.toggle("active", b.dataset.section === ws.section));
+  const box = document.getElementById("content");
+  if (!box) return;
+  ({ overview, attendance, comments, polls, summary, homework })[ws.section](box);
+}
+
+const noLecture = (what) => `<div class="card"><h3>No lecture is running</h3><p>Start a lecture on the Overview page to ${what}.</p>
+  <div class="actions"><button data-goto="overview" class="primary">Go to Overview</button></div></div>`;
+const bindGoto = (box) => box.querySelectorAll("[data-goto]").forEach((b) => { b.onclick = () => go(b.dataset.goto); });
+
+// ---------- Overview ----------
+function showQr(course, link) {
+  const el = document.createElement("div");
+  el.id = "qrfull";
+  el.className = "overlay qr";
+  el.innerHTML = `<div><h1>${esc(course.name)}</h1><canvas id="bigqr"></canvas><p>Scan to join the course</p><p class="muted">${esc(link)}</p></div>`;
+  document.body.appendChild(el);
+  const size = Math.floor(Math.min(innerWidth, innerHeight) * 0.65);
+  QRCode.toCanvas(document.getElementById("bigqr"), link, { width: size, margin: 1 });
+  const close = () => { el.remove(); removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  addEventListener("keydown", onKey);
+  el.onclick = close;
+}
+
+function overview(box) {
+  const { course, session, user } = ws, link = joinLink(course.id);
+  box.innerHTML = `<h1>${esc(course.name)}</h1>
+    <p class="sub">Students joined: <strong id="count">${ws.members.length}</strong></p>
+    <div class="actions" style="margin:0 0 1.4rem"><button id="copy">🔗 Copy link</button><button id="qrbtn">▦ Show QR on full screen</button></div>
+    <div class="card" id="lecture"></div>
+    <h2>At a glance</h2><div id="stats"><p class="muted">Loading...</p></div>`;
+  document.getElementById("qrbtn").onclick = () => showQr(course, link);
+  document.getElementById("copy").onclick = async (e) => {
+    await navigator.clipboard.writeText(link);
+    e.target.textContent = "✔ Copied";
+    setTimeout(() => { e.target.textContent = "🔗 Copy link"; }, 1500);
+  };
+
+  const lec = document.getElementById("lecture");
+  if (session) {
+    lec.innerHTML = `<h3>🟢 Lecture in progress</h3><p>${esc(session.title)}, started at ${timeOf(session.openedAt)}.</p>
+      <div class="actions"><button id="toatt" class="primary">Open attendance</button><button id="end" class="danger">End lecture</button></div>`;
+    document.getElementById("toatt").onclick = () => go("attendance");
+    const end = document.getElementById("end");
+    end.onclick = async () => {
+      if (!end.dataset.sure) {              // two steps, so a stray tap does not end the lecture
+        end.dataset.sure = "1"; end.textContent = "Tap again to end the lecture";
+        setTimeout(() => { delete end.dataset.sure; end.textContent = "End lecture"; }, 3000);
+        return;
+      }
+      end.disabled = true;
+      try { await closeActivePolls(course.id, session.id); await closeSession(course.id, session.id); } catch (e) { showError(e); }
+    };
+  } else {
+    lec.innerHTML = `<h3>Start a lecture</h3>
+      <label class="field">Lecture name<input id="ltitle" value="${esc(course.name)} - ${new Date().toLocaleDateString("en-GB")}"></label>
+      <label class="check"><input type="checkbox" id="sendatt" checked><span>Send the attendance alert when the lecture starts</span></label>
+      <p class="hint">You can also send the alert later, from the Attendance page.</p>
+      <div class="actions"><button id="startlec" class="primary">Start lecture</button></div>`;
+    document.getElementById("startlec").onclick = async (e) => {
+      const send = document.getElementById("sendatt").checked;
+      const title = document.getElementById("ltitle").value.trim();
+      e.target.disabled = true;
+      try {
+        let location = null;
+        if (send) { e.target.textContent = "Getting your location..."; location = await getLocation(); }
+        e.target.textContent = "Starting...";
+        await startLecture({ courseId: course.id, title, location, sendAttendance: send });
+        if (send) go("attendance");
+      } catch (err) { showError(err); }
+    };
+  }
+
+  let alive = true;
+  ws.cleanup = () => { alive = false; };
+  loadStats(course.id).then((st) => { if (alive) document.getElementById("stats").innerHTML = statsHtml(st, ws.members.length); })
+    .catch((e) => { if (alive) document.getElementById("stats").innerHTML = `<p class="error">${esc(e.message)}</p>`; });
+}
+
+/** Four numbers, a bar chart of attendance per lecture, and a donut for the latest lecture. */
+function statsHtml(st, members) {
+  const rows = st.lectures.map((l) => ({ ...l, rate: ratePercent(l.records.length, members) }));
+  const avg = averageRate(rows.map((r) => r.rate));
+  const last = rows.at(-1), b = last ? breakdown(last.records, members) : null;
+  const tile = (icon, value, label) => `<div class="tile"><div class="ticon">${icon}</div><div class="tval">${value}</div><div class="tlabel">${label}</div></div>`;
+
+  const chart = rows.length ? `<div class="chart" role="img" aria-label="Attendance per lecture">${rows.map((r) => `
+      <div class="col"><div class="val">${r.rate}%</div><div class="barwrap"><div class="barfill" style="height:${Math.max(r.rate, 3)}%"></div></div>
+        <div class="lbl" title="${esc(r.title)}">${r.openedAt?.toDate?.().toLocaleDateString("en-GB", { day: "numeric", month: "numeric" }) ?? ""}</div></div>`).join("")}</div>`
+    : `<p class="muted" style="text-align:center;padding:1.5rem 0">No lectures yet 🌱 Start one and the chart will grow.</p>`;
+
+  let donut = "";
+  if (b && members > 0) {
+    const parts = [["#2f9e5a", b.verified, "Verified"], ["#e0a526", b.unverified, "Unverified location"], ["#d9534f", b.rejected, "Rejected"], ["#d5d9e3", b.missing, "Did not confirm"]];
+    let at = 0;
+    const stops = parts.filter((p) => p[1] > 0).map(([c, n]) => { const from = at; at += (n / members) * 100; return `${c} ${from}% ${at}%`; });
+    donut = `<div class="donutbox"><div class="donut" style="background:conic-gradient(${stops.join(",") || "#d5d9e3 0 100%"})"><div class="hole">${last.rate}%</div></div>
+      <ul class="legend">${parts.map(([c, n, t]) => `<li><span class="dot" style="background:${c}"></span>${t}: <strong>${n}</strong></li>`).join("")}</ul></div>`;
+  }
+  return `<div class="tiles">${tile("👥", members, "Students")}${tile("🎓", st.lectureCount, "Lectures")}${tile("✅", avg == null ? "-" : `${avg}%`, "Average attendance")}${tile("📝", st.summaryCount, "AI summaries")}</div>
+    <div class="card" style="margin-top:1rem"><h3>Attendance per lecture</h3>${chart}</div>
+    ${donut ? `<div class="card" style="margin-top:1rem"><h3>Latest lecture: ${esc(last.title)}</h3>${donut}</div>` : ""}`;
+}
+
+// ---------- Attendance ----------
+function attendance(box) {
+  const { course, session } = ws;
+  if (!session) {
+    box.innerHTML = `<h1>Attendance</h1>${noLecture("send the attendance alert")}<div class="card" id="last" hidden></div>`;
+    bindGoto(box);
+    let alive = true; ws.cleanup = () => { alive = false; };
+    getLastSession(course.id).then((last) => {
+      const el = document.getElementById("last");
+      if (!alive || !el || !last || last.session.status === "open") return;
+      el.hidden = false;
+      el.innerHTML = `<h3>Last lecture</h3><p>${esc(last.session.title)}, ${last.session.openedAt?.toDate?.().toLocaleDateString("en-GB") ?? ""}: ${last.records.length} confirmed.</p>
+        <div class="actions"><button id="exportlast">Export attendance (CSV)</button></div>`;
+      document.getElementById("exportlast").onclick = () => exportFile(last.session, last.records, last.ping);
+    }).catch(() => {});
+    return;
+  }
+  box.innerHTML = `<h1>Attendance</h1><p class="sub">${esc(session.title)}</p>
+    <div class="card" id="att"></div><div class="card" id="pingcard" hidden></div>`;
+  let cleanAtt = () => {}, stopPing = () => {};
+  attendanceCard(document.getElementById("att"), course, session, (f) => { cleanAtt = f; });
+  stopPing = pingCard(document.getElementById("pingcard"), course, session);
+  ws.cleanup = () => { cleanAtt(); stopPing(); };
+}
+
+// ---------- Comments ----------
+function comments(box) {
+  const { course } = ws;
+  box.innerHTML = `<h1>Comments</h1><p class="sub" id="csub"></p><div class="card" id="cbox"><p class="muted">Loading...</p></div>`;
+  let stop = () => {}, current = null;
+  const stopLatest = watchLatestSession(course.id, (s) => {
+    if (s?.id === current) return;                       // the same lecture: keep the feed as it is
+    stop(); stop = () => {}; current = s?.id ?? null;
+    const card = document.getElementById("cbox"); if (!card) return;
+    if (!s) { card.innerHTML = '<p class="muted">No lectures yet. Comments appear here when students write them.</p>'; return; }
+    document.getElementById("csub").textContent = `${s.title}${s.status === "open" ? " (running)" : ""}`;
+    stop = mountLecturerComments(card, course, s.id);
+  });
+  ws.cleanup = () => { stopLatest(); stop(); };
+}
+
+// ---------- Polls ----------
+function polls(box) {
+  const { course, session } = ws;
+  box.innerHTML = `<h1>Polls</h1>
+    ${session ? '<div class="card" id="pollnow"></div>' : noLecture("launch a poll")}
+    <div class="card" id="pollhist" style="margin-top:1.1rem"></div>`;
+  bindGoto(box);
+  const stop = session ? mountLecturerPolls(document.getElementById("pollnow"), course, session.id) : () => {};
+  renderPollHistory(document.getElementById("pollhist"), course);
+  ws.cleanup = stop;
+}
+
+// ---------- AI summary ----------
+function summary(box) { ws.cleanup = mountSummaries(box, ws.user, ws.course); }
+
+// ---------- Homework review ----------
+function homework(box) {
+  box.innerHTML = `<h1>Homework review</h1><div class="card disabled"><div class="icon">🧑‍💻</div>
+    <h3>Coming soon <span class="soon">soon</span></h3><p>Give a list of student repositories and get an AI review of each one and a comparison across the class.</p></div>`;
+}

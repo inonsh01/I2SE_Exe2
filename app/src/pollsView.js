@@ -1,4 +1,4 @@
-import { esc, page, showError, timeOf } from "./ui.js";
+import { esc, showError, timeOf } from "./ui.js";
 import { percent, winners } from "./pollMath.js";
 import {
   createPoll, votePoll, closePoll, watchPolls, watchAllResults, watchResult, watchMyVotes, getPollHistory,
@@ -18,14 +18,10 @@ function bars(poll, result, mine) {
 }
 
 // ---------- Lecturer: create, watch live, close ----------
-let activePollOf = null;   // { courseId, sessionId, pollId } of the poll that is open now, so ending the lecture can close it
-export const closeActivePoll = () => activePollOf ? closePoll(activePollOf).catch(() => {}) : Promise.resolve();
-
 export function mountLecturerPolls(box, course, sessionId) {
   let polls = [], results = {};
   const render = () => {
     const active = polls.find((p) => p.status === "active");
-    activePollOf = active ? { courseId: course.id, sessionId, pollId: active.id } : null;
     const closed = polls.filter((p) => p.status === "closed");
     box.innerHTML = `<h3>📊 Polls</h3>
       ${active ? `<div class="pollbox"><strong>${esc(active.question)}</strong>${bars(active, results[active.id])}
@@ -73,7 +69,7 @@ export function mountLecturerPolls(box, course, sessionId) {
     watchAllResults(course.id, sessionId, (r) => { results = r; render(); }),
   ];
   render();
-  return () => { stops.forEach((f) => f()); activePollOf = null; };
+  return () => stops.forEach((f) => f());
 }
 
 // ---------- Student: vote, then see results after the poll is closed ----------
@@ -122,16 +118,14 @@ export function mountStudentPolls(box, user, course) {
 }
 
 // ---------- Lecturer: history of all polls, grouped by lecture ----------
-export async function showPollHistory(user, course, back) {
-  page(`<button id="back" class="link">← ${esc(course.name)}</button><h1>Poll history</h1>
-    <p class="sub">All polls of this course, grouped by lecture.</p><div id="hist"><p class="muted">Loading...</p></div>`, user, "lecturer", "courses");
-  document.getElementById("back").onclick = back;
+export async function renderPollHistory(box, course) {
+  box.innerHTML = '<h3>History</h3><p class="muted">Loading...</p>';
   try {
     const groups = await getPollHistory(course.id);
-    document.getElementById("hist").innerHTML = groups.length ? groups.map((g) => `
-      <div class="card"><h3>${esc(g.session.title)}</h3>
-        <p class="muted">${g.session.openedAt?.toDate?.().toLocaleDateString("en-GB") ?? ""}</p>
+    box.innerHTML = `<h3>History</h3><p class="muted">All polls of this course, grouped by lecture.</p>` + (groups.length ? groups.map((g) => `
+      <div style="margin-top:1.2rem"><strong>${esc(g.session.title)}</strong>
+        <span class="muted">${g.session.openedAt?.toDate?.().toLocaleDateString("en-GB") ?? ""}</span>
         ${g.polls.map((p) => `<div class="pollbox"><strong>${esc(p.question)}</strong> <span class="muted">${p.status === "active" ? "(still open)" : timeOf(p.closedAt)}</span>${bars(p, p.result)}</div>`).join("")}
-      </div>`).join("") : '<div class="card"><p class="muted">No polls yet.</p></div>';
-  } catch (e) { showError(e); }
+      </div>`).join("") : '<p class="muted">No polls yet.</p>');
+  } catch (e) { box.innerHTML = `<h3>History</h3><p class="error">${esc(e.message)}</p>`; }
 }
