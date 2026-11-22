@@ -206,3 +206,23 @@ export const answerPing = onCall(async (request) => {
   });
   return { ok: true, status: d.status, distanceM: d.distanceM };
 });
+
+/** A student likes or un-likes a comment. Done on the server so that the counter cannot be forged. */
+export const likeComment = onCall(async (request) => {
+  const uid = need(request);
+  const { courseId, sessionId, commentId } = request.data;
+  const sref = sessionRef(courseId, sessionId);
+  const commentRef = sref.collection("comments").doc(commentId);
+  const likeRef = sref.collection("commentLikes").doc(`${commentId}_${uid}`);
+  return db.runTransaction(async (tx) => {
+    const [member, comment, like] = await Promise.all([
+      tx.get(db.doc(`courses/${courseId}/members/${uid}`)), tx.get(commentRef), tx.get(likeRef),
+    ]);
+    if (!member.exists) throw new HttpsError("permission-denied", "Join the course first.");
+    if (!comment.exists) throw new HttpsError("not-found", "The comment was removed.");
+    if (like.exists) { tx.delete(likeRef); tx.update(commentRef, { likeCount: FieldValue.increment(-1) }); return { liked: false }; }
+    tx.set(likeRef, { commentId, uid });
+    tx.update(commentRef, { likeCount: FieldValue.increment(1) });
+    return { liked: true };
+  });
+});

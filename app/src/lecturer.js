@@ -4,6 +4,7 @@ import { createCourse, getLecturerCourses, watchMembers, joinLink } from "./cour
 import { closeSession, closeAttendance, watchOpenSession } from "./sessions.js";
 import { startLecture, openAttendance, getCode, overrideStatus, watchAttendance, getLastSession, watchPings, watchPingAnswers } from "./attendance.js";
 import { getLocation } from "./location.js";
+import { mountLecturerComments } from "./comments.js";
 import { getPrefs, savePrefs, PREF_LIMITS } from "./prefs.js";
 import { buildRows, toCsv, downloadCsv } from "./exportCsv.js";
 
@@ -126,7 +127,7 @@ const exportName = (session) => `attendance-${(session.openedAt?.toDate?.() ?? n
 const exportFile = (session, records, ping) => downloadCsv(exportName(session), toCsv(buildRows(records, courseMembers), ping));
 
 // ---------- A running lecture ----------
-const SOON = [["💬", "Live comments"], ["📊", "Polls"], ["📝", "AI lecture summary"]];
+const SOON = [["📊", "Polls"], ["📝", "AI lecture summary"]];
 
 function showLecture(course, sessionId) {
   stopWatching();
@@ -137,6 +138,7 @@ function showLecture(course, sessionId) {
     <div class="actions" style="margin:0 0 1.4rem"><button id="copy">🔗 Copy join link</button><button id="qrbtn">▦ Show QR on full screen</button></div>
     <div class="card" id="att"></div>
     <div class="card" id="pingcard" hidden></div>
+    <div class="card" id="comments"></div>
     <h2>Coming next</h2>
     <div class="grid">${SOON.map(([i, t]) => `<div class="card disabled"><div class="icon">${i}</div><h3>${t}<span class="soon">soon</span></h3></div>`).join("")}</div>
     <div class="actions" style="margin-top:2rem"><button id="end" class="danger">End lecture</button></div>`, user, "lecturer", "courses");
@@ -148,6 +150,7 @@ function showLecture(course, sessionId) {
     setTimeout(() => { e.target.textContent = "🔗 Copy join link"; }, 1500);
   };
   watchers.push(watchMembers(course.id, (m) => { courseMembers = m; }));
+  watchers.push(mountLecturerComments(document.getElementById("comments"), course, sessionId));
 
   const end = document.getElementById("end");
   end.onclick = async () => {

@@ -108,10 +108,11 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | ID | Requirement | Priority | Verif. |
 |---|---|---|---|
 | CMT-01 | A student can post a short text comment in a session, during or after the lesson | Must | D |
-| CMT-02 | A student can choose to post anonymously. The lecturer does not see the author of an anonymous comment | Must | T |
+| CMT-02 | A student can choose to post anonymously. The lecturer does not see the author of an anonymous comment. The author is not stored with an anonymous comment at all, so it cannot be found later by anyone, including the lecturer and the system owner | Must | T |
 | CMT-03 | The lecturer sees new comments live, newest first | Must | D |
 | CMT-04 | Students can like comments, and the lecturer can sort by likes | Should | T |
 | CMT-05 | A comment written without internet is sent when the connection returns | Should | T |
+| CMT-07 | A comment is at most 300 characters. The lecturer can remove a comment (for example, an abusive one). Students see the comments of the class feed of the lecture, newest first | Should | D |
 | CMT-06 | The lecturer can request an AI summary of the comments, with the main themes | Could | D |
 
 ### 3.4 Polls (POL)

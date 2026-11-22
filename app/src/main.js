@@ -5,6 +5,7 @@ import { watchOpenSession } from "./sessions.js";
 import { confirmAttendance, watchMyAttendance, answerPing, watchLatestPing, watchMyPingAnswers } from "./attendance.js";
 import { getLocation } from "./location.js";
 import { lecturerHome, showSettings } from "./lecturer.js";
+import { mountStudentComments } from "./comments.js";
 import { esc, page, showError, stopWatching, watchers, timeOf, STATUS, setNavHandler } from "./ui.js";
 
 // A join link opened before sign-in is remembered until the student is signed in.
@@ -71,7 +72,8 @@ async function studentHome(user) {
     <h1>Hello, ${esc(user.displayName ?? user.email)}</h1>
     <p class="sub">Join your class when the lecturer sends the attendance alert.</p>
     <div id="course" class="card"><p>Loading course...</p></div>
-    <div id="attendance" class="card" hidden></div>`, user, "student", "home");
+    <div id="attendance" class="card" hidden></div>
+    <div id="comments" class="card" hidden></div>`, user, "student", "home");
   try { await studentCourse(user); }
   catch (e) { document.getElementById("course").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
@@ -92,7 +94,10 @@ async function studentCourse(user) {
   box.innerHTML = m
     ? `<h3>${esc(m.courseName)}</h3><p>You are in this course. Keep this page open to get the attendance prompt.</p>`
     : `<h3>No course yet</h3><p>Open the join link or scan the QR code that the lecturer shows.</p>`;
-  if (m) attendancePanel(user, { id: m.id, name: m.courseName });
+  if (m) {
+    attendancePanel(user, { id: m.id, name: m.courseName });
+    watchers.push(mountStudentComments(document.getElementById("comments"), user, { id: m.id, name: m.courseName }));
+  }
 }
 
 function attendancePanel(user, course) {

@@ -58,6 +58,31 @@ service cloud.firestore {
                   || resource.data.uid == request.auth.uid);
       allow write: if false;
     }
+    // Comments. Students write directly (so that writing works offline). A named comment carries the
+    // author's id and name. An anonymous comment has NO author field at all, so nobody can see who wrote it.
+    match /courses/{courseId}/sessions/{sessionId}/comments/{commentId} {
+      allow read: if signedIn() && (
+                  get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+                  || exists(/databases/$(database)/documents/courses/$(courseId)/members/$(request.auth.uid)));
+      allow create: if signedIn()
+        && exists(/databases/$(database)/documents/courses/$(courseId)/members/$(request.auth.uid))
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.likeCount == 0
+        && ((request.resource.data.anonymous == true
+              && request.resource.data.keys().hasOnly(['text', 'createdAt', 'likeCount', 'anonymous']))
+            || (request.resource.data.anonymous == false
+              && request.resource.data.keys().hasOnly(['text', 'createdAt', 'likeCount', 'anonymous', 'authorId', 'authorName'])
+              && request.resource.data.authorId == request.auth.uid
+              && request.resource.data.authorName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name));
+      allow update: if false;
+      allow delete: if signedIn() && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid;
+    }
+    match /courses/{courseId}/sessions/{sessionId}/commentLikes/{likeId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
     // The secret behind the codes lives in sessions/{id}/private and has no rule: nobody on the web can read it.
     // Rules for comments and polls are added in later steps.
   }

@@ -89,3 +89,9 @@ td button { padding: .2rem .55rem; margin-left: .25rem; }
 .help:hover, .help:focus { background: var(--primary); color: #fff; outline: none; }
 .help::after { content: attr(data-tip); position: absolute; left: 50%; bottom: 140%; transform: translateX(-30%); width: 280px; max-width: 70vw; padding: .7rem .8rem; border-radius: 10px; background: #1d2433; color: #fff; font-size: .82rem; font-weight: 400; line-height: 1.45; text-align: left; box-shadow: 0 6px 18px rgba(20,30,60,.25); opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 20; }
 .help:hover::after, .help:focus::after { opacity: 1; }
+.comment { padding: .8rem 0; border-top: 1px solid var(--border); }
+.comment .meta { color: var(--muted); font-size: .85rem; margin-top: .25rem; display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
+button.like { padding: .1rem .55rem; border-radius: 999px; font-size: .85rem; margin-left: auto; }
+button.like.liked { background: #fde8ec; border-color: #f2a6b5; color: #b4233f; }
+textarea { font: inherit; width: 100%; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: 8px; resize: vertical; }
+select { font: inherit; padding: .5rem .7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); }
