@@ -26,7 +26,7 @@ const watchMyLikes = (courseId, sessionId, uid, cb) =>
   onSnapshot(query(collection(db, "courses", courseId, "sessions", sessionId, "commentLikes"), where("uid", "==", uid)),
     (snap) => cb(new Set(snap.docs.map((d) => d.data().commentId))));
 
-const watchLatestSession = (courseId, cb) =>
+export const watchLatestSession = (courseId, cb) =>
   onSnapshot(query(collection(db, "courses", courseId, "sessions"), orderBy("openedAt", "desc"), limit(1)),
     (snap) => cb(snap.docs[0] ? { id: snap.docs[0].id, ...snap.docs[0].data() } : null));
 

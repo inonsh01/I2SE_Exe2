@@ -95,3 +95,11 @@ button.like { padding: .1rem .55rem; border-radius: 999px; font-size: .85rem; ma
 button.like.liked { background: #fde8ec; border-color: #f2a6b5; color: #b4233f; }
 textarea { font: inherit; width: 100%; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: 8px; resize: vertical; }
 select { font: inherit; padding: .5rem .7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); }
+.pollbox { margin-top: 1rem; }
+.pbar { position: relative; display: flex; justify-content: space-between; align-items: center; margin-top: .5rem; padding: .55rem .8rem; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.pbar .fill { position: absolute; inset: 0 auto 0 0; background: #e7ecff; z-index: 0; transition: width .4s; }
+.pbar.top .fill { background: #cdd8ff; }
+.pbar .label, .pbar .num { position: relative; z-index: 1; }
+.pbar .num { color: var(--muted); font-size: .88rem; white-space: nowrap; margin-left: .8rem; }
+.votes { display: grid; gap: .6rem; margin-top: .8rem; }
+.votebtn { text-align: left; padding: .8rem 1rem; font-size: 1rem; }

@@ -8,6 +8,7 @@ import { SETTINGS } from "./settings.js";
 import { currentCode, acceptsCode, msLeft } from "./code.js";
 import { normalizePrefs } from "./prefs.js";
 import { pingDelayMs, answerInTime } from "./pings.js";
+import { validatePoll } from "./polls.js";
 import { cleanPoint, decideStatus } from "./geo.js";
 
 setGlobalOptions({ region: SETTINGS.region, maxInstances: SETTINGS.maxInstances });
@@ -225,4 +226,62 @@ export const likeComment = onCall(async (request) => {
     tx.update(commentRef, { likeCount: FieldValue.increment(1) });
     return { liked: true };
   });
+});
+
+// ---------- Polls ----------
+const pollRef = (cid, sid, pid) => db.doc(`courses/${cid}/sessions/${sid}/polls/${pid}`);
+
+/** The lecturer launches a poll. Only one poll can be active in a session at a time. */
+export const createPoll = onCall(async (request) => {
+  const uid = need(request);
+  const { courseId, sessionId, question, options } = request.data;
+  await requireLecturer(courseId, uid);
+  const session = await sessionRef(courseId, sessionId).get();
+  if (!session.exists || session.data().status !== "open") throw new HttpsError("failed-precondition", "The lecture is not running.");
+  const poll = validatePoll({ question, options });
+  if (!poll.ok) throw new HttpsError("invalid-argument", poll.error);
+
+  const active = await sessionRef(courseId, sessionId).collection("polls").where("status", "==", "active").limit(1).get();
+  if (!active.empty) throw new HttpsError("failed-precondition", "Close the active poll first.");
+
+  const ref = sessionRef(courseId, sessionId).collection("polls").doc();
+  const counts = Object.fromEntries(poll.options.map((o) => [o.id, 0]));
+  const batch = db.batch();
+  batch.set(ref, { question: poll.question, options: poll.options, status: "active", createdAt: FieldValue.serverTimestamp() });
+  batch.set(sessionRef(courseId, sessionId).collection("pollResults").doc(ref.id), { counts, total: 0 });
+  await batch.commit();
+  return { pollId: ref.id };
+});
+
+/** A student votes. One vote per student per poll, checked here in a transaction. */
+export const votePoll = onCall(async (request) => {
+  const uid = need(request);
+  const { courseId, sessionId, pollId, optionId } = request.data;
+  const sref = sessionRef(courseId, sessionId);
+  const voteRef = sref.collection("pollVotes").doc(`${pollId}_${uid}`);
+  const resultRef = sref.collection("pollResults").doc(pollId);
+  return db.runTransaction(async (tx) => {
+    const [member, poll, vote, session] = await Promise.all([
+      tx.get(db.doc(`courses/${courseId}/members/${uid}`)), tx.get(pollRef(courseId, sessionId, pollId)), tx.get(voteRef), tx.get(sref),
+    ]);
+    if (!member.exists) throw new HttpsError("permission-denied", "Join the course first.");
+    if (!poll.exists || poll.data().status !== "active" || session.data().status !== "open") throw new HttpsError("failed-precondition", "This poll is closed.");
+    if (!poll.data().options.some((o) => o.id === optionId)) throw new HttpsError("invalid-argument", "Unknown answer.");
+    if (vote.exists) return { ok: true, already: true };
+    tx.set(voteRef, { pollId, uid, optionId });                       // read by the server only, never shown to anyone else
+    tx.update(resultRef, { [`counts.${optionId}`]: FieldValue.increment(1), total: FieldValue.increment(1) });
+    return { ok: true };
+  });
+});
+
+/** The lecturer closes the poll. From then on students can see the results. */
+export const closePoll = onCall(async (request) => {
+  const uid = need(request);
+  const { courseId, sessionId, pollId } = request.data;
+  await requireLecturer(courseId, uid);
+  const ref = pollRef(courseId, sessionId, pollId);
+  const poll = await ref.get();
+  if (!poll.exists) throw new HttpsError("not-found", "Poll not found.");
+  await ref.update({ status: "closed", closedAt: FieldValue.serverTimestamp() });
+  return { ok: true };
 });

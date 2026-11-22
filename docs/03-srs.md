@@ -126,6 +126,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | POL-05 | Only one poll is active at a time | Must | T |
 | POL-06 | All polls are saved with question, answers, final results and time, and can be viewed in a history screen grouped by session | Must | D |
 | POL-07 | After a poll closes, students can see its aggregated results. Individual votes are never shown | Should | T |
+| POL-09 | An active poll is closed automatically when the lecture ends. The results of a poll are visible to the lecturer live, and to students only after the poll is closed, so that the live result does not influence votes | Should | T |
 | POL-08 | The lecturer can paste lesson material and receive a suggested poll question | Could | D |
 
 ### 3.5 Lecture summary (VID)
