@@ -21,6 +21,13 @@ service cloud.firestore {
                     && request.resource.data.lecturerId == request.auth.uid;
       allow update, delete: if signedIn() && resource.data.lecturerId == request.auth.uid;
 
+      // The class list loaded from a file. Only the lecturer reads and writes it; the document id is the lower-case e-mail.
+      match /roster/{email} {
+        allow read, delete: if signedIn() && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid;
+        allow create, update: if signedIn() && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+          && request.resource.data.email == email && request.resource.data.email.size() < 200
+          && request.resource.data.name.size() < 200 && request.resource.data.keys().hasOnly(['email', 'name', 'group', 'addedAt']);
+      }
       match /members/{uid} {
         allow create, update: if signedIn() && request.auth.uid == uid;
         allow read: if signedIn() && (

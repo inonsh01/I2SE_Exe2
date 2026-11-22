@@ -71,6 +71,8 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | AUTH-06 | The system stores which students belong to which course. Only members of a course receive its prompts and can see its sessions. Every session is stored with the id of its course, so that several courses can be added later without changing the data model | Must | I |
 | AUTH-07 | The lecturer's home page lists all the lecturer's courses by name, with a button to create a new course. The lecturer opens a course from the list. (Archiving a course and a course list for students are Could) | Should | D |
 | AUTH-09 | On the course page the lecturer can copy the join link and open the QR code on the full screen, so that it can be shown to the class | Should | D |
+| AUTH-10 | The lecturer can load the class list from an Excel or CSV file (for example the Moodle participants file). Name, e-mail and group are recognised by their headers in Hebrew or English | Must | D |
+| AUTH-11 | Everyone on the class list counts in attendance and statistics even before joining. A student who joins is matched by e-mail and takes the name from the list | Must | T |
 | AUTH-08 | The lecturer sees the live number of students who joined the course | Should | D |
 | AUTH-04 | At first sign-in the user sees short terms of use and a privacy notice and must accept them to continue. The text says what is stored, that comments can be anonymous, that location is optional, and that uploaded material (recordings, photos, homework) is sent to an external AI service. Acceptance is stored with the date | Should | D |
 

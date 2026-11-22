@@ -10,12 +10,15 @@ import { mountLecturerComments, watchLatestSession } from "./comments.js";
 import { mountLecturerPolls, renderPollHistory } from "./pollsView.js";
 import { mountSummaries } from "./summaryView.js";
 import { mountHomework } from "./reviewView.js";
+import { mountRoster } from "./rosterView.js";
+import { watchRoster } from "./roster.js";
+import { mergeMembers } from "./rosterMath.js";
 import { loadStats } from "./stats.js";
 import { ratePercent, averageRate, breakdown } from "./statsMath.js";
 
 const SECTIONS = [
   ["overview", "🏠", "Overview"], ["attendance", "✅", "Attendance"], ["comments", "💬", "Comments"],
-  ["polls", "📊", "Polls"], ["summary", "📝", "AI summary"], ["homework", "🧑‍💻", "Homework review"],
+  ["polls", "📊", "Polls"], ["summary", "📝", "AI summary"], ["homework", "🧑‍💻", "Homework review"], ["roster", "👥", "Class list"],
 ];
 
 let ws = null;   // the open course: { user, course, section, session, members, cleanup }
@@ -39,10 +42,14 @@ export function openWorkspace(user, course, onBack) {
     if (id) go(id);
   };
   watchers.push(() => ws.cleanup());
-  watchers.push(watchMembers(course.id, (m) => {
-    ws.members = m; setCourseMembers(m);
-    const el = document.getElementById("count"); if (el) el.textContent = m.length;
-  }));
+  // The class as seen here: students who joined, plus students on the class list who did not join yet.
+  let joined = [], roster = [];
+  const refreshMembers = () => {
+    ws.members = mergeMembers(joined, roster); setCourseMembers(ws.members);
+    const el = document.getElementById("count"); if (el) el.textContent = ws.members.length;
+  };
+  watchers.push(watchMembers(course.id, (m) => { joined = m; refreshMembers(); }));
+  watchers.push(watchRoster(course.id, (r) => { roster = r; refreshMembers(); }));
   watchers.push(watchOpenSession(course.id, (s) => { ws.session = s; render(); }, showError));
 }
 
@@ -53,7 +60,7 @@ function render() {
   document.querySelectorAll(".sidebar [data-section]").forEach((b) => b.classList.toggle("active", b.dataset.section === ws.section));
   const box = document.getElementById("content");
   if (!box) return;
-  ({ overview, attendance, comments, polls, summary, homework })[ws.section](box);
+  ({ overview, attendance, comments, polls, summary, homework, roster })[ws.section](box);
 }
 
 const noLecture = (what) => `<div class="card"><h3>No lecture is running</h3><p>Start a lecture on the Overview page to ${what}.</p>
@@ -78,7 +85,7 @@ function showQr(course, link) {
 function overview(box) {
   const { course, session, user } = ws, link = joinLink(course.id);
   box.innerHTML = `<h1>${esc(course.name)}</h1>
-    <p class="sub">Students joined: <strong id="count">${ws.members.length}</strong></p>
+    <p class="sub">Students in class: <strong id="count">${ws.members.length}</strong></p>
     <div class="actions" style="margin:0 0 1.4rem"><button id="copy">🔗 Copy link</button><button id="qrbtn">▦ Show QR on full screen</button></div>
     <div class="card" id="lecture"></div>
     <h2>At a glance</h2><div id="stats"><p class="muted">Loading...</p></div>`;
@@ -213,3 +220,6 @@ function summary(box) { ws.cleanup = mountSummaries(box, ws.user, ws.course); }
 
 // ---------- Homework review ----------
 function homework(box) { ws.cleanup = mountHomework(box, ws.user, ws.course); }
+
+// ---------- Class list ----------
+function roster(box) { ws.cleanup = mountRoster(box, ws.user, ws.course); }

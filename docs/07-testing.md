@@ -52,6 +52,7 @@
 | UT-16 | `ReviewJob.run` | One repository that fails does not stop the others and is marked FAILED with a reason | HWK-08 |
 | UT-18 | `parseRepoUrl`, `parseRepoList`, `selectFiles` | Links in all usual forms; duplicates and bad lines handled; README and docs picked first within the size budget | HWK-01, HWK-02, HWK-09 |
 | UT-19 | `parseReview`, `classStats`, `anonComparison` | Weighted total computed locally; scores clamped; rank and percentile contain no names | HWK-06, HWK-10 |
+| UT-20 | `parseRoster`, `parseCsv`, `mergeMembers` | Hebrew and English headers; e-mails lower-cased; bad and duplicate rows dropped; joined students matched by e-mail; others added as not joined | AUTH-10, AUTH-11 |
 | UT-17 | `ReviewJob.viewFor` | A student gets only their own review. The anonymous position contains no names or other students' scores | HWK-06 |
 | UT-18 | `LectureSummaryService` | A transcript input skips transcription. A link that needs a login gives a clear message | VID-01, VID-02 |
 | UT-19 | `Setting` and `SettingsService` | Values outside a sensible range are refused. Reset restores the default. Changes are logged. `isLecturer` is true only for listed emails | CFG-01 to CFG-03, AUTH-02 |
