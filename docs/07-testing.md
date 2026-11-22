@@ -50,9 +50,9 @@
 | UT-14 | `Job` and subclasses | Status moves WAITING, RUNNING, DONE, or to FAILED with a message. Moving backwards is refused | VID-07, HWK-07 |
 | UT-15 | `RepositoryFetcher.filterRelevant` | Keeps code and documentation. Drops images, binaries, dependency folders and very large files | HWK-02 |
 | UT-16 | `ReviewJob.run` | One repository that fails does not stop the others and is marked FAILED with a reason | HWK-08 |
-| UT-18 | `parseRepoUrl`, `parseRepoList`, `selectFiles` | Links in all usual forms; duplicates and bad lines handled; README and docs picked first within the size budget | HWK-01, HWK-02, HWK-09 |
-| UT-19 | `parseReview`, `classStats`, `anonComparison` | Weighted total computed locally; scores clamped; rank and percentile contain no names | HWK-06, HWK-10 |
-| UT-20 | `parseRoster`, `parseCsv`, `mergeMembers` | Hebrew and English headers; e-mails lower-cased; bad and duplicate rows dropped; joined students matched by e-mail; others added as not joined | AUTH-10, AUTH-11 |
+| UT-31 | `parseRepoUrl`, `parseRepoList`, `selectFiles` | Links in all usual forms; duplicates and bad lines handled; README and docs picked first within the size budget | HWK-01, HWK-02, HWK-09 |
+| UT-32 | `parseReview`, `classStats`, `anonComparison` | Weighted total computed locally; scores clamped; rank and percentile contain no names | HWK-06, HWK-10 |
+| UT-33 | `parseRoster`, `parseCsv`, `mergeMembers` | Hebrew and English headers; e-mails lower-cased; bad and duplicate rows dropped; joined students matched by e-mail; others added as not joined | AUTH-10, AUTH-11 |
 | UT-17 | `ReviewJob.viewFor` | A student gets only their own review. The anonymous position contains no names or other students' scores | HWK-06 |
 | UT-18 | `LectureSummaryService` | A transcript input skips transcription. A link that needs a login gives a clear message | VID-01, VID-02 |
 | UT-19 | `Setting` and `SettingsService` | Values outside a sensible range are refused. Reset restores the default. Changes are logged. `isLecturer` is true only for listed emails | CFG-01 to CFG-03, AUTH-02 |
@@ -125,6 +125,7 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 | Requirement group | Tests |
 |---|---|
 | AUTH-01 to AUTH-04 | UT-19, IT-02, MT-01, MT-02, MT-11 |
+| AUTH-10, AUTH-11 | UT-33 |
 | AUTH-05, AUTH-06, AUTH-08 | IT-02 (a non-member cannot read course data), demo |
 | AUTH-07, AUTH-09 | Demo |
 | VID-04, VID-05, VID-06, VID-07, VID-10, VID-11 | UT with a fake AI service (model fallback, busy retry, daily cap, unusable answer, job states waiting-running-done-failed, summary parsing and Markdown), demo with a real transcript |
@@ -138,6 +139,6 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 | CMT-01 to CMT-03 | UT-10, UT-11, IT-03, MT-01 |
 | POL-01 to POL-06 | UT-12, UT-13, IT-03, MT-10 |
 | VID-01, VID-04 to VID-07 | UT-14, UT-18, IT-05, AT-01 to AT-03 |
-| HWK-01 to HWK-03, HWK-05 to HWK-11 | UT-14 to UT-17, UT-18, UT-19, IT-06, AT-05 |
+| HWK-01 to HWK-03, HWK-05 to HWK-11 | UT-14 to UT-17, UT-31, UT-32, IT-06, AT-05 |
 | CFG-01 | UT-19, IT-08 |
 | NFR-03, NFR-04, NFR-07, NFR-09, NFR-11, NFR-12 | IT-03, IT-07, UT-10, IT-02, UT-20, UT-09 |
