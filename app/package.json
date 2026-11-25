@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"src/**/*.test.js\""
+    "test": "node --test \"src/**/*.test.js\"",
+    "test:rules": "npx firebase-tools emulators:exec --only firestore --project demo-rules \"node --test rules-test/\""
   },
   "dependencies": {
     "firebase": "^12.0.0",
@@ -15,6 +16,8 @@
     "read-excel-file": "^9.3.20"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase-tools": "^13.35.1",
     "vite": "^7.0.0"
   }
 }

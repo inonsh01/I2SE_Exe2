@@ -66,7 +66,7 @@
 | ID | What is checked | Req. |
 |---|---|---|
 | IT-01 | Full attendance flow through the service and database: open, three students confirm with different evidence (good, no location, far away), the live count and statuses are right, close | ATT-01 to ATT-07, ATT-12 |
-| IT-02 | **Access rules:** a student cannot read lecturer-only data, other students' reviews, individual votes, or the author of an anonymous comment. A student cannot write a status or a result. A student cannot open the lecturer screens' data | AUTH-02, NFR-09 |
+| IT-02 | **Access rules:** a student cannot read lecturer-only data, other students' reviews, individual votes, or the author of an anonymous comment. A student cannot write a status or a result. A student cannot open the lecturer screens' data | AUTH-02, NFR-09 Automated in `app/rules-test/rules.test.js` (13 tests, `npm run test:rules`, needs Java 21 for the Firestore emulator) |
 | IT-03 | Live updates: two clients are open, one writes a comment, a vote or a confirmation, the other sees it within 2 seconds | NFR-03 |
 | IT-04 | A comment written offline appears after the connection returns | CMT-05 |
 | IT-05 | Summary pipeline with a fake AI: upload, job WAITING, RUNNING, DONE, summary visible. A forced AI error ends in FAILED and a retry works | VID-04 to VID-08 |

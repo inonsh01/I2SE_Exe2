@@ -31,7 +31,8 @@ The assignment is a design challenge: the design documents are the main result, 
 - 86 automated unit tests pass: 63 for the server functions and 23 for the web app (`npm test` in `app/functions` and in `app`).
 - The tests cover the code and location rules, settings limits, check-in timing, poll validation, the AI gateway (retries, model fallback, daily cap), the summary and review jobs with a fake AI, repository link handling and file selection, class statistics and anonymous comparison, and class list reading.
 - Manual tests were run on a laptop and phones for sign-in, join by QR, attendance with code and location, check-ins, comments, polls and CSV export.
-- Not done: tests of the security rules with the Firebase Emulator, tests on iPhone, a test in a real classroom with many students.
+- Security rules tests (13 tests for access to secrets, attendance, comments, polls, reviews, roster, courses and membership) are written in `app/rules-test/` and run with `npm run test:rules` on a computer with Java 21. They were not run before submission because the development environment could not download the emulator.
+- Not done: tests on iPhone, a test in a real classroom with many students.
 
 ## 4. What worked well
 
