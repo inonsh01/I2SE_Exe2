@@ -13,6 +13,7 @@ export const SETTINGS = {
   aiModels: ["gemini-3.8-flash", "gemini-3.5-flash-lite"],   // tried in order; models change fast, so this is a setting
   aiDailyLimit: 150,           // most AI requests per day for the whole project (cost protection)
   aiTimeoutMs: 120000,         // wait for one AI answer
+  maxMediaMB: 200,             // the biggest recording that can be uploaded or downloaded from a link
   reviewBudgetChars: 120000,   // how much of a repository is sent to the AI for one review
   reviewConcurrency: 3,        // reviews running at the same time
   reviewRunSeconds: 400,       // one run stops starting new reviews after this; the screen calls again for the rest

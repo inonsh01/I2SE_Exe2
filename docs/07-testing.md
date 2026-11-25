@@ -57,6 +57,7 @@
 | UT-35 | `roundToHalfHour`, `lessonLabel` | Times round to :00 or :30 (a tie rounds up); label is "Lesson N · dd/mm hh:mm" | ATT-17 |
 | UT-36 | `friendlyError` | A bare "internal" or "unavailable" becomes an action message; a specific server message is kept; known codes have their own text | NFR-15 |
 | UT-37 | `toTable`, `toCsv`, `buildRows` | Header first, one row per student; CSV has a byte-order mark and quoted Hebrew; members who did not confirm are Not confirmed | ATT-11 |
+| UT-38 | `classifyLink`, `downloadMedia`, `GeminiFiles`, transcription in `SummaryJob` | YouTube, file and invalid links; a web page or login page is refused with a clear message; upload start, send and wait; transcribe then summarize; clean-up always runs; the lecturer sees the real reason | VID-01 to VID-04, VID-08 |
 | UT-17 | `ReviewJob.viewFor` | A student gets only their own review. The anonymous position contains no names or other students' scores | HWK-06 |
 | UT-18 | `LectureSummaryService` | A transcript input skips transcription. A link that needs a login gives a clear message | VID-01, VID-02 |
 | UT-19 | `Setting` and `SettingsService` | Values outside a sensible range are refused. Reset restores the default. Changes are logged. `isLecturer` is true only for listed emails | CFG-01 to CFG-03, AUTH-02 |
@@ -109,6 +110,7 @@ These tests use the real AI service and the course samples. The code checks the 
 | MT-14 | Class list: the count equals the Overview. A file adds students and removes nobody. Remove (two taps) takes a student out of the list, the count and the course; a removed student sees no course data | AUTH-10 to AUTH-12 |
 | MT-15 | Delete a course with the small x: a confirmation window appears; after confirming the course disappears and a student of that course sees no course. Every button that waits (start lecture, alert, confirm, save, export of a list, delete) shows a spinner and a second tap does nothing | AUTH-13, NFR-14 |
 | MT-16 | The top bar has no Settings. The course side bar has Settings with the same options as before. Reset asks to type "reset"; without the students option the students and the class list stay, and the Overview shows no lectures; with the option the class is empty and students see no course | CFG-09, CFG-10 |
+| MT-17 | Summary from a 2-minute audio file, from a public YouTube link, and from a link to a login page (clear refusal). The transcript can be downloaded; the uploaded file is gone from Storage afterwards | VID-01 to VID-04, VID-08 |
 
 ## 8. Demo rehearsal
 
@@ -137,6 +139,7 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 | ATT-17 | UT-35, MT-13 |
 | AUTH-13, NFR-14 | MT-15 |
 | NFR-15 | UT-36 |
+| VID-01 to VID-04, VID-08 | UT-38, MT-17 |
 | CFG-09, CFG-10 | MT-16 |
 | ATT-16 | UT-34 |
 | AUTH-05, AUTH-06, AUTH-08 | IT-02 (a non-member cannot read course data), demo |

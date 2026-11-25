@@ -1,5 +1,6 @@
 import { Job } from "./job.js";
 import { AIError } from "../ai/errors.js";
+import { buildTranscriptPrompt, cleanTranscript } from "../ai/media.js";
 
 export const MAX_TRANSCRIPT_CHARS = 800_000;     // about 90 minutes of speech, and below the size limit of a database document
 
@@ -49,14 +50,36 @@ export function parseSummary(raw) {
   return out;
 }
 
+export const MAX_STORED_TRANSCRIPT_CHARS = 400_000;   // a database document holds about 1 MB, and Hebrew letters take 2 bytes
+const MAX_TRANSCRIPT_TOKENS = 65_536;
+
+/**
+ * The lecturer gives either a transcript (`text`) or a recording (`prepareMedia`, which uploads it and returns { fileUri, mimeType }).
+ * A recording is transcribed first and then summarized. `cleanup` always runs at the end (it deletes the uploaded copies).
+ */
 export class SummaryJob extends Job {
-  constructor(ref, { gateway, text, language }) { super(ref); this.gateway = gateway; this.text = text; this.language = language; }
+  constructor(ref, { gateway, text, language, prepareMedia, cleanup }) {
+    super(ref); Object.assign(this, { gateway, text, language, prepareMedia, cleanup });
+  }
 
   async process(progress) {
-    await progress("Reading the text");
-    if (this.text.length > MAX_TRANSCRIPT_CHARS) throw new AIError("bad", "The text is too long.");
-    await progress("Summarizing");
-    const { result, model } = await this.gateway.generate(buildSummaryPrompt(this.text, { language: this.language }), { parse: parseSummary });
-    return { ...result, model };
+    try {
+      let transcript = this.text, fromMedia = false;
+      if (!transcript) {
+        await progress("Preparing the recording");
+        const media = await this.prepareMedia();
+        await progress("Transcribing (this can take a few minutes)");
+        ({ result: transcript } = await this.gateway.generate(buildTranscriptPrompt({ language: this.language }),
+          { json: false, media: [media], maxOutputTokens: MAX_TRANSCRIPT_TOKENS, parse: cleanTranscript }));
+        fromMedia = true;
+      }
+      await progress("Reading the text");
+      if (transcript.length > MAX_TRANSCRIPT_CHARS) throw new AIError("bad", "The text is too long.");
+      await progress("Summarizing");
+      const { result, model } = await this.gateway.generate(buildSummaryPrompt(transcript, { language: this.language }), { parse: parseSummary });
+      return { ...result, model, ...(fromMedia ? { transcript: transcript.slice(0, MAX_STORED_TRANSCRIPT_CHARS), transcriptCut: transcript.length > MAX_STORED_TRANSCRIPT_CHARS } : {}) };
+    } finally {
+      await this.cleanup?.();
+    }
   }
 }

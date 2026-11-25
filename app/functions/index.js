@@ -15,6 +15,8 @@ import { AIError } from "./ai/errors.js";
 import { GeminiProvider } from "./ai/gemini.js";
 import { AIGateway } from "./ai/gateway.js";
 import { SummaryJob, MAX_TRANSCRIPT_CHARS } from "./jobs/summary.js";
+import { GeminiFiles, classifyLink, downloadMedia, guessMime } from "./ai/media.js";
+import { getStorage } from "firebase-admin/storage";
 import { ReviewJob, parseCriteria, classStats, anonComparison, buildComparisonPrompt, parseComparison } from "./jobs/review.js";
 import { parseRepoList, fetchRepoFiles } from "./repo.js";
 import { attendanceOpenNow } from "./attendanceWindow.js";
@@ -317,23 +319,57 @@ const makeGateway = () => new AIGateway({
 });
 
 /**
- * The lecturer gives a transcript (text). The job document is created first, so the screen shows its progress,
- * then the work runs. The browser does not need to wait for it: it watches the job document.
+ * The lecturer gives a transcript (text), a recording uploaded to storage, or a link (YouTube, or a public audio/video file).
+ * The job document is created first, so the screen shows its progress, then the work runs.
+ * The browser does not need to wait for it: it watches the job document.
  */
-export const createSummaryJob = onCall({ secrets: [GEMINI_API_KEY], timeoutSeconds: 540, memory: "512MiB" }, async (request) => {
+export const createSummaryJob = onCall({ secrets: [GEMINI_API_KEY], timeoutSeconds: 540, memory: "2GiB" }, async (request) => {
   const uid = need(request);
-  const { courseId, title, text, language } = request.data;
+  const { courseId, title, text, language, storagePath, mimeType, link } = request.data;
   await requireLecturer(courseId, uid);
   const body = String(text ?? "").trim();
-  if (body.length < 50) throw new HttpsError("invalid-argument", "The text is too short to summarize.");
-  if (body.length > MAX_TRANSCRIPT_CHARS) throw new HttpsError("invalid-argument", "The text is too long.");
+  const source = storagePath ? "recording" : link ? "link" : "text";
+  if (source === "text") {
+    if (body.length < 50) throw new HttpsError("invalid-argument", "The text is too short to summarize.");
+    if (body.length > MAX_TRANSCRIPT_CHARS) throw new HttpsError("invalid-argument", "The text is too long.");
+  }
+  if (source === "recording" && !String(storagePath).startsWith(`uploads/${courseId}/${uid}/`)) throw new HttpsError("permission-denied", "This file does not belong to you.");
+  const kind = source === "link" ? classifyLink(link) : null;
+  if (kind && kind.kind === "invalid") throw new HttpsError("invalid-argument", "This is not a valid web link.");
 
   const jobRef = db.collection(`courses/${courseId}/summaryJobs`).doc();
   await jobRef.set({
-    title: String(title || "Lecture summary").slice(0, 120), status: "waiting", progress: "Waiting", sourceChars: body.length,
+    title: String(title || "Lecture summary").slice(0, 120), status: "waiting", progress: "Waiting", source, sourceChars: body.length,
     createdAt: FieldValue.serverTimestamp(),
   });
-  await new SummaryJob(jobRef, { gateway: makeGateway(), text: body, language: language || "same" }).execute();
+
+  const files = new GeminiFiles({ apiKey: GEMINI_API_KEY.value() });
+  const maxBytes = SETTINGS.maxMediaMB * 1024 * 1024;
+  const cleanups = [];
+  let prepareMedia;
+  if (source === "recording") {
+    const file = getStorage().bucket().file(storagePath);
+    cleanups.push(() => file.delete({ ignoreNotFound: true }));            // the recording is kept only while it is processed
+    prepareMedia = async () => {
+      const [buffer] = await file.download();
+      const up = await files.upload(buffer, mimeType || guessMime(storagePath), "lecture");
+      cleanups.push(() => files.remove(up.name));
+      return { fileUri: up.uri, mimeType: up.mimeType };
+    };
+  } else if (source === "link" && kind.kind === "youtube") {
+    prepareMedia = async () => ({ fileUri: kind.url });
+  } else if (source === "link") {
+    prepareMedia = async () => {
+      const { buffer, mimeType: type } = await downloadMedia(kind.url, { maxBytes });
+      const up = await files.upload(buffer, type, "lecture");
+      cleanups.push(() => files.remove(up.name));
+      return { fileUri: up.uri, mimeType: up.mimeType };
+    };
+  }
+  await new SummaryJob(jobRef, {
+    gateway: makeGateway(), text: source === "text" ? body : null, language: language || "same", prepareMedia,
+    cleanup: async () => { for (const c of cleanups) await c(); },
+  }).execute();
   return { jobId: jobRef.id };
 });
 

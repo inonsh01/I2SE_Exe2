@@ -11,13 +11,13 @@ export class AIGateway {
   }
 
   /** `parse` turns the text into the wanted object and throws if it is unusable. */
-  async generate(prompt, { parse = (t) => t, json = true } = {}) {
+  async generate(prompt, { parse = (t) => t, json = true, media = [], maxOutputTokens } = {}) {
     await this.usage.take();                                   // our own daily cap, for cost protection
     let last = new AIError("unavailable", "No AI model is available.");
     for (const model of this.models) {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const text = await this.provider.generate({ model, prompt, json });
+          const text = await this.provider.generate({ model, prompt, json, media, maxOutputTokens });
           return { result: parse(text), model };
         } catch (e) {
           last = e instanceof AIError ? e : new AIError("format", e.message);

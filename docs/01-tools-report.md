@@ -95,7 +95,7 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   1. Upload a 100 MB or larger file from a laptop with the resumable upload method.
   2. Cut the network in the middle and check that the upload continues.
   3. Upload from a phone on the classroom Wi-Fi and record the time.
-- **Result:** Not built. The demo takes the transcript as text, so no file upload was needed.
+- **Result:** Built: the lecturer uploads a recording in resumable parts (limit 200 MB, audio or video only). Nobody can read it from the web, and the server deletes it after processing. Rules and upload are not yet run against the real project; Storage must be enabled in the console.
 - **Verdict:** Future work (recordings and slides).
 
 ### T5 Cloud Functions for Firebase
@@ -180,7 +180,7 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
     The model counted too many in all three photos, on average about 35% above the real number. The target of the test (within about 10%) is **not met** with `gemini-3.5-flash-lite`.
   - **First observation:** the photos show the same class, but the counts range from 31 to 65. Some photos show less of the room, so a difference is expected, but several identical values (52 four times, 55 twice, 35 twice) suggest the model is guessing a typical number and not counting. With this model the target of the head count test (within about 10%) is probably not met.
   - **Conclusion for the head count:** a single request to this model gives a rough number only, and it overcounts. Possible improvements to try, if time allows: cutting the photo into a front half and a back half and counting each, taking the median of several runs, a larger model when quota allows, or a face detection library running in the browser (for example MediaPipe) instead of an LLM. Because the head count is a "Could" feature (ATT-13), the system shows it only as a rough cross-check, with a configurable difference threshold, never as proof of attendance.
-  - **Summary and review:** both are built behind one gateway and tested with a fake AI (answer format, retries, model fallback, daily cap, error messages). The run on the full Hebrew lesson and on real repositories with the real model: **to be filled by the author**. Audio transcription is not built; the demo uses a transcript as text.
+  - **Summary and review:** both are built behind one gateway and tested with a fake AI (answer format, retries, model fallback, daily cap, error messages). The run on the full Hebrew lesson and on real repositories with the real model: **to be filled by the author**. Audio and video are transcribed by Gemini (an uploaded file, a YouTube link, or a public file link); this is tested with a fake provider only, and the real run is to be filled by the author.
 - **Verdict:** keep Gemini behind the gateway. The head count is only a rough hint.
 
 ### T10 GitHub repository download
@@ -219,7 +219,7 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
 
 - **Purpose:** automated tests (see [Testing](07-testing.md)).
 - **Test plan:** run one example unit test and one integration test against the Firebase Emulator Suite on the laptop.
-- **Result:** 86 automated unit tests pass (63 in the functions, 23 in the web app) with `node --test`. Security rules tests for the Firebase Emulator are written (13 tests) but were not run, because the Emulator needs Java 21 and a download that the build environment blocks.
+- **Result:** 99 automated unit tests pass (73 in the functions, 26 in the web app) with `node --test`. Security rules tests for the Firebase Emulator are written (13 tests) but were not run, because the Emulator needs Java 21 and a download that the build environment blocks.
 - **Verdict:** Keep.
 
 ## 6. Test log

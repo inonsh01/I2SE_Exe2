@@ -11,7 +11,7 @@ The assignment is a design challenge: the design documents are the main result, 
 | 1 | Attendance | Working | Join by QR, optional rotating 6-digit code, location check, four statuses, lecturer override, repeated location check-ins ("maniac mode"), CSV export, class list from Excel |
 | 2 | Live comments | Working | Works offline, anonymous or named, likes, lecturer can delete |
 | 3 | Polls | Working | One active poll, results shown after closing, history per lecture |
-| 4 | Lecture summary | Working with text input | Structured summary by AI. Audio, video and slides are not built |
+| 4 | Lecture summary | Built; the recording and link paths are not yet tested with the real AI | Text, an audio or video file (up to 200 MB, resumable upload), a YouTube link or a public file link. A recording is transcribed first and the transcript can be downloaded. Slides are not built |
 | 5 | Homework review | Working | Repository list (with student e-mails), review per criterion, class statistics, anonymous comparison, student sees only their own review |
 
 ## 2. Documents
@@ -28,7 +28,7 @@ The assignment is a design challenge: the design documents are the main result, 
 
 ## 3. Testing
 
-- 86 automated unit tests pass: 63 for the server functions and 23 for the web app (`npm test` in `app/functions` and in `app`).
+- 99 automated unit tests pass: 73 for the server functions and 26 for the web app (`npm test` in `app/functions` and in `app`).
 - The tests cover the code and location rules, settings limits, check-in timing, poll validation, the AI gateway (retries, model fallback, daily cap), the summary and review jobs with a fake AI, repository link handling and file selection, class statistics and anonymous comparison, and class list reading.
 - Manual tests were run on a laptop and phones for sign-in, join by QR, attendance with code and location, check-ins, comments, polls and CSV export.
 - Security rules tests (13 tests for access to secrets, attendance, comments, polls, reviews, roster, courses and membership) are written in `app/rules-test/` and run with `npm run test:rules` on a computer with Java 21. They were not run before submission because the development environment could not download the emulator.
@@ -56,7 +56,7 @@ The assignment is a design challenge: the design documents are the main result, 
 
 - Location accuracy depends on the phone. The allowed distance is a setting.
 - Alerts reach students who keep the page open. Push messages for closed pages are not built.
-- The summary takes text only. Recording upload and transcription are not built.
+- Recordings are transcribed by the AI in one request, so a very long lecture can run into the output limit or the 9-minute function limit. Only short recordings were designed for; this is not yet tested with the real AI.
 - Export is CSV and Excel (.xlsx).
 - Real-AI runs of the summary and the homework review are recorded in the tools report once done. The exposed API key was replaced.
 - Reviews use public repositories only.
@@ -67,10 +67,7 @@ The SRS is the full design. These requirements are part of it but are not in the
 
 | Requirement | Priority | State |
 |---|---|---|
-| VID-01, VID-04 audio, video and link as lesson input, with transcription | Must | Only a transcript as text is accepted |
-| VID-02 fetch a public link automatically | Should | Not built |
 | VID-03 attach slides or notes | Should | Not built |
-| VID-08 resumable upload of large files | Should | Not built (no file upload) |
 | VID-09 side-by-side comparison with the video-meeting tool's summary | Should | Not built; to be done by hand in the demo if wanted |
 | ATT-08 network (IP) check | Should | Not built |
 | ATT-10 students who cannot receive reminders recorded separately | Should | Unanswered check-ins are recorded; the second part is not |

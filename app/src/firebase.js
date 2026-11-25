@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getFunctions } from "firebase/functions";
+import { getStorage } from "firebase/storage";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { firebaseConfig } from "./firebaseConfig.js";
@@ -16,3 +17,5 @@ export const db = initializeFirestore(app, {
 
 import { settings } from "./settings.js";
 export const functions = getFunctions(app, settings.functionsRegion);
+
+export const storage = getStorage(app);

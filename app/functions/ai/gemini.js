@@ -7,10 +7,12 @@ export class GeminiProvider {
   }
 
   /** Returns the text of the answer. Throws AIError. */
-  async generate({ model, prompt, json = true, thinking = "low" }) {
+  async generate({ model, prompt, json = true, thinking = "low", media = [], maxOutputTokens }) {
+    // media: [{ fileUri, mimeType }]: an uploaded file, or a public YouTube address
+    const parts = [...media.map((m) => ({ fileData: { fileUri: m.fileUri, ...(m.mimeType ? { mimeType: m.mimeType } : {}) } })), { text: prompt }];
     const body = {
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { ...(json ? { responseMimeType: "application/json" } : {}), ...(thinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}) },
+      contents: [{ role: "user", parts }],
+      generationConfig: { ...(maxOutputTokens ? { maxOutputTokens } : {}), ...(json ? { responseMimeType: "application/json" } : {}), ...(thinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}) },
     };
     try { return await this.#post(model, body); }
     catch (e) {

@@ -1,0 +1,14 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // A lecturer uploads a recording of their own course, only audio or video, up to 200 MB.
+    // Nobody can read it from the web: the server reads it, transcribes it and deletes it.
+    match /uploads/{courseId}/{uid}/{file} {
+      allow create: if request.auth != null && request.auth.uid == uid
+        && firestore.get(/databases/(default)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
+        && request.resource.size < 200 * 1024 * 1024
+        && (request.resource.contentType.matches('audio/.*') || request.resource.contentType.matches('video/.*'));
+      allow read, update, delete: if false;
+    }
+  }
+}
