@@ -172,7 +172,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | ID | Requirement | Priority | Verif. |
 |---|---|---|---|
 | CFG-01 | Every time interval, distance and limit used by the system is a setting with a default value, and the lecturer can edit it from a settings screen. This includes: code change interval (default 15 s), allowed distance (150 m), ping interval (random 10-20 min), ping response time (60 s), and the number of poll answers (2-4) | Must | D |
-| CFG-04 | The application has a navigation bar with the lecturer's pages (courses, settings, switch role). On a narrow phone screen it collapses into a menu button (hamburger) | Should | D |
+| CFG-04 | The application has a navigation bar with the lecturer's pages (courses, switch role; the settings are inside each course, see CFG-09). On a narrow phone screen it collapses into a menu button (hamburger) | Should | D |
 | CFG-07 | When the lecturer opens a course, a **side bar** shows all the features of the course: Overview, Attendance, Comments, Polls, AI summary and Homework review. On a narrow phone screen the side bar becomes a row that can be scrolled sideways | Should | D |
 | CFG-08 | The Overview page is the general state of the course: students who joined, the join link and QR code, starting or ending a lecture, four numbers (students, lectures, average attendance, AI summaries), a bar chart of attendance per lecture for the latest lectures, and a chart of how the students split in the latest lecture (verified, unverified location, rejected, did not confirm) | Should | D |
 | CFG-09 | Settings are on a Settings page inside each course (side bar), not in the top bar. The settings are the lecturer's own and apply to all the lecturer's courses | Must | D |

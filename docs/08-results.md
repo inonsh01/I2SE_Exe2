@@ -61,6 +61,25 @@ The assignment is a design challenge: the design documents are the main result, 
 - Real-AI runs of the summary and the homework review are recorded in the tools report once done. The exposed API key was replaced.
 - Reviews use public repositories only.
 
+## 6a. Requirements in the SRS that are not built
+
+The SRS is the full design. These requirements are part of it but are not in the working demo.
+
+| Requirement | Priority | State |
+|---|---|---|
+| ATT-11 XLSX export | Must (CSV part) | CSV is built; XLSX is not |
+| VID-01, VID-04 audio, video and link as lesson input, with transcription | Must | Only a transcript as text is accepted |
+| VID-02 fetch a public link automatically | Should | Not built |
+| VID-03 attach slides or notes | Should | Not built |
+| VID-08 resumable upload of large files | Should | Not built (no file upload) |
+| VID-09 side-by-side comparison with the video-meeting tool's summary | Should | Not built; to be done by hand in the demo if wanted |
+| ATT-08 network (IP) check | Should | Not built |
+| ATT-10 students who cannot receive reminders recorded separately | Should | Unanswered check-ins are recorded; the second part is not |
+| ATT-14, ATT-15 push messages and the iPhone home-screen hint | Should | Not built |
+| AUTH-04 terms of use and privacy notice at first sign-in | Should | Not built |
+| CFG-02 settings changes recorded in a session log | Should | Not built |
+| CFG-03 editable list of lecturer accounts | Should | Not built; the role is chosen at sign-in |
+
 ## 7. Future work
 
 1. Push messages (and the iPhone home-screen hint).
