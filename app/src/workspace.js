@@ -48,6 +48,7 @@ export function openWorkspace(user, course, onBack) {
   const refreshMembers = () => {
     ws.members = mergeMembers(joined, roster); setCourseMembers(ws.members);
     const el = document.getElementById("count"); if (el) el.textContent = ws.members.length;
+    ws.onMembers?.();
   };
   watchers.push(watchMembers(course.id, (m) => { joined = m; refreshMembers(); }));
   watchers.push(watchRoster(course.id, (r) => { roster = r; refreshMembers(); }));
@@ -247,4 +248,4 @@ function summary(box) { ws.cleanup = mountSummaries(box, ws.user, ws.course); }
 function homework(box) { ws.cleanup = mountHomework(box, ws.user, ws.course); }
 
 // ---------- Class list ----------
-function roster(box) { ws.cleanup = mountRoster(box, ws.user, ws.course); }
+function roster(box) { ws.cleanup = mountRoster(box, ws.user, ws.course, ws); }

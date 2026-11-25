@@ -10,6 +10,8 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
       match /memberships/{courseId} {
         allow read, write: if signedIn() && request.auth.uid == uid;
+        // The lecturer of the course can remove a student from it.
+        allow delete: if signedIn() && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid;
       }
     }
 
@@ -30,6 +32,7 @@ service cloud.firestore {
       }
       match /members/{uid} {
         allow create, update: if signedIn() && request.auth.uid == uid;
+        allow delete: if signedIn() && get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid;
         allow read: if signedIn() && (
                     get(/databases/$(database)/documents/courses/$(courseId)).data.lecturerId == request.auth.uid
                     || request.auth.uid == uid);

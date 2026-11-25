@@ -70,9 +70,10 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | AUTH-05 | The lecturer can create a course. The demo uses **one course**, created with a name | Must | D |
 | AUTH-06 | The system stores which students belong to which course. Only members of a course receive its prompts and can see its sessions. Every session is stored with the id of its course, so that several courses can be added later without changing the data model | Must | I |
 | AUTH-07 | The lecturer's home page lists all the lecturer's courses by name, with a button to create a new course. The lecturer opens a course from the list. (Archiving a course and a course list for students are Could) | Should | D |
-| AUTH-09 | On the course page the lecturer can copy the join link and open the QR code on the full screen, so that it can be shown to the class | Should | D |
-| AUTH-10 | The lecturer can load the class list from an Excel or CSV file (for example the Moodle participants file). Name, e-mail and group are recognised by their headers in Hebrew or English | Must | D |
-| AUTH-11 | Everyone on the class list counts in attendance and statistics even before joining. A student who joins is matched by e-mail and takes the name from the list | Must | T |
+| AUTH-09 | On the course page a "Join to course" button opens a small window with "Copy link" and "Show QR on full screen". The window says that one link serves the whole course and that students join once | Should | D |
+| AUTH-10 | The lecturer can add students from an Excel or CSV file (for example the Moodle participants file). Name, e-mail and group are recognised by their headers in Hebrew or English. A file only adds students and never removes anyone; an e-mail already in the course is updated | Must | D |
+| AUTH-11 | The class list page and the Overview show the same students: those who joined and those added from a file who did not join yet. Everyone counts in attendance and statistics. A student who joins is matched by e-mail and takes the name from the list | Must | T |
+| AUTH-12 | The lecturer can remove a student from the course (two taps). The student is removed from the class list and from the course members and loses access to the course data | Must | D |
 | AUTH-08 | The lecturer sees the live number of students who joined the course | Should | D |
 | AUTH-04 | At first sign-in the user sees short terms of use and a privacy notice and must accept them to continue. The text says what is stored, that comments can be anonymous, that location is optional, and that uploaded material (recordings, photos, homework) is sent to an external AI service. Acceptance is stored with the date | Should | D |
 
@@ -80,7 +81,8 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 
 | ID | Requirement | Priority | Verif. |
 |---|---|---|---|
-| ATT-01 | The lecturer starts a lecture, and can choose to send the attendance alert at the start or later, from inside the lecture. The lecturer can close attendance, and end the lecture | Must | D |
+| ATT-01 | The lecturer starts a lecture with one button ("Start new lecture"). A window asks whether to send the attendance alert to all students now (yes or no); the alert can also be sent later, from inside the lecture. The lecture is stored only as "Lesson N" (N counts the lectures so far) with its date and time. The lecturer can close attendance, and end the lecture | Must | D |
+| ATT-17 | Lectures are shown as "Lesson N · dd/mm hh:mm", with the time rounded to the nearest half hour (hh:00 or hh:30). On the Overview, the latest lecture is shown above the attendance-per-lecture chart | Should | D |
 | ATT-02 | When attendance opens, students with the page open see a prompt to confirm | Must | D |
 | ATT-03 | The system shows the lecturer a rotating 6-digit code that changes every 15 seconds (configurable) | Must | T |
 | ATT-04 | A student confirms attendance by entering the current code. The previous code is also accepted, to allow for typing delay | Must | T |

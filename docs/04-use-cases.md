@@ -80,14 +80,14 @@
 **Requirements:** [ATT-01](03-srs.md#32-attendance-att-main-feature), [ATT-02](03-srs.md#32-attendance-att-main-feature), [ATT-03](03-srs.md#32-attendance-att-main-feature), [ATT-04](03-srs.md#32-attendance-att-main-feature), [ATT-05](03-srs.md#32-attendance-att-main-feature), [ATT-06](03-srs.md#32-attendance-att-main-feature), [ATT-07](03-srs.md#32-attendance-att-main-feature), [ATT-08](03-srs.md#32-attendance-att-main-feature), [ATT-12](03-srs.md#32-attendance-att-main-feature)
 
 **Main flow**
-1. The lecturer presses "Open attendance". The system saves the lecturer's location and starts the rotating code on the lecturer's screen.
+1. The lecturer starts the lecture (or presses "Open attendance" later) and chooses to send the alert. The system saves the lecturer's location and starts the rotating code on the lecturer's screen.
 2. Students with the page open see a prompt: "Attendance is open. Confirm?"
 3. The student taps confirm. The phone asks for location permission and the student allows it.
 4. The student types the code shown on the classroom screen.
 5. The system checks the code, compares the student's location to the lecturer's, and records the network check.
 6. The system records the status **Verified** and shows the student a confirmation.
 7. The lecturer's screen updates the live count of confirmed students.
-8. The lecturer presses "Close attendance".
+8. The alert closes by itself when the countdown (default 60 seconds) reaches 0:00, or earlier when the lecturer presses "Close attendance". Late students cannot confirm; the lecturer can approve them by hand.
 
 **Alternative flows**
 - 3a. The student denies location: the flow continues; the status will be **Unverified location** with a note.

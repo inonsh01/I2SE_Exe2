@@ -54,6 +54,7 @@
 | UT-32 | `parseReview`, `classStats`, `anonComparison` | Weighted total computed locally; scores clamped; rank and percentile contain no names | HWK-06, HWK-10 |
 | UT-33 | `parseRoster`, `parseCsv`, `mergeMembers` | Hebrew and English headers; e-mails lower-cased; bad and duplicate rows dropped; joined students matched by e-mail; others added as not joined | AUTH-10, AUTH-11 |
 | UT-34 | `attendanceOpenNow` | Open before the end time, closed after it, grace for the network; closed by hand or ended lecture is closed; old lectures without an end time stay open | ATT-16 |
+| UT-35 | `roundToHalfHour`, `lessonLabel` | Times round to :00 or :30 (a tie rounds up); label is "Lesson N · dd/mm hh:mm" | ATT-17 |
 | UT-17 | `ReviewJob.viewFor` | A student gets only their own review. The anonymous position contains no names or other students' scores | HWK-06 |
 | UT-18 | `LectureSummaryService` | A transcript input skips transcription. A link that needs a login gives a clear message | VID-01, VID-02 |
 | UT-19 | `Setting` and `SettingsService` | Values outside a sensible range are refused. Reset restores the default. Changes are logged. `isLecturer` is true only for listed emails | CFG-01 to CFG-03, AUTH-02 |
@@ -102,6 +103,8 @@ These tests use the real AI service and the course samples. The code checks the 
 | MT-10 | A poll takes the lecturer under 30 seconds to launch, and results appear on phones immediately | POL-01, NFR-02 |
 | MT-11 | First sign-in shows the terms of use and privacy notice. Without accepting, the user cannot continue. Acceptance is stored with a date and is not asked again | AUTH-04 |
 | MT-12 | On iPhone Safari in a normal tab the Home Screen explanation is shown. It is not shown in the installed page or on Android | ATT-14 |
+| MT-13 | Overview: the "Join to course" window offers copy link and full-screen QR. "Start new lecture" asks about the alert; yes sends it, no does not. The lecture is named Lesson N and shown with a time at hh:00 or hh:30. The latest lecture appears above the chart | AUTH-09, ATT-01, ATT-17 |
+| MT-14 | Class list: the count equals the Overview. A file adds students and removes nobody. Remove (two taps) takes a student out of the list, the count and the course; a removed student sees no course data | AUTH-10 to AUTH-12 |
 
 ## 8. Demo rehearsal
 
@@ -126,7 +129,8 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 | Requirement group | Tests |
 |---|---|
 | AUTH-01 to AUTH-04 | UT-19, IT-02, MT-01, MT-02, MT-11 |
-| AUTH-10, AUTH-11 | UT-33 |
+| AUTH-10 to AUTH-12 | UT-33, MT-14 |
+| ATT-17 | UT-35, MT-13 |
 | ATT-16 | UT-34 |
 | AUTH-05, AUTH-06, AUTH-08 | IT-02 (a non-member cannot read course data), demo |
 | AUTH-07, AUTH-09 | Demo |
