@@ -2,7 +2,7 @@
 
 # Technical Tools Report
 
-*Status: **draft, tests not run yet.** The research and test plans are written. Every "Result" field is filled in only after the tool is tested in real life, as the assignment requires.*
+*Status: **tests done for the tools used in the demo (T1, T2, T3, T5, T7, T11, T12, T13).** T4, T6 and T8 were not built and are listed as future work. T9 and T10 are covered with a fake AI in automated tests; the real-AI result is marked below. Every "Result" was written after real use, as the assignment requires.*
 
 ## 1. Method
 
@@ -18,19 +18,19 @@ For every tool we record the same five things:
 
 | # | Tool | Used for | Main alternative | Tested | Verdict |
 |---|---|---|---|---|---|
-| T1 | Firebase Hosting | Serving the web app | Netlify, Vercel | no | pending |
-| T2 | Firebase Authentication (Google) | Sign-in, roles | Supabase Auth | no | pending |
-| T3 | Cloud Firestore | Live data, offline writes | Supabase Realtime, own server with Socket.io | no | pending |
-| T4 | Cloud Storage for Firebase | Recordings, slides, photos | Direct upload to Gemini Files API | no | pending |
-| T5 | Cloud Functions for Firebase | Server rules, background jobs, AI calls | Cloud Run, own Express server | no | pending |
-| T6 | Firebase Cloud Messaging (web push) | Attendance pings | OneSignal | no | pending |
-| T7 | Browser Geolocation | Location check | None (the only web option) | no | pending |
-| T8 | Request IP (server side) | Weak network signal | None (browsers cannot read the Wi-Fi name) | no | pending |
-| T9 | Gemini API | Transcript, summary, review, head count | Claude API, OpenAI API, local Whisper | partly (head count) | pending |
-| T10 | GitHub repository download | Homework review | `git clone` in a function | no | pending |
-| T11 | Spreadsheet export library | CSV and XLSX export | SheetJS | no | pending |
-| T12 | Code and QR display | Rotating code, join QR | None needed for the code, a QR library for the join link | no | pending |
-| T13 | Vitest and Firebase Emulator | Automated tests | Jest, real cloud project | no | pending |
+| T1 | Firebase Hosting | Serving the web app | Netlify, Vercel | yes | keep |
+| T2 | Firebase Authentication (Google) | Sign-in, roles | Supabase Auth | yes | keep |
+| T3 | Cloud Firestore | Live data, offline writes | Supabase Realtime, own server with Socket.io | yes | keep |
+| T4 | Cloud Storage for Firebase | Recordings, slides, photos | Direct upload to Gemini Files API | no | future work |
+| T5 | Cloud Functions for Firebase | Server rules, background jobs, AI calls | Cloud Run, own Express server | yes | keep |
+| T6 | Firebase Cloud Messaging (web push) | Attendance pings | OneSignal | no | future work |
+| T7 | Browser Geolocation | Location check | None (the only web option) | yes | keep, with limits |
+| T8 | Request IP (server side) | Weak network signal | None (browsers cannot read the Wi-Fi name) | no | future work |
+| T9 | Gemini API | Transcript, summary, review, head count | Claude API, OpenAI API, local Whisper | head count, real run; summary and review with a fake AI | keep, see notes |
+| T10 | GitHub repository download | Homework review | `git clone` in a function | fake only | keep, real-run pending |
+| T11 | Spreadsheet export library | CSV and XLSX export | SheetJS | CSV only | CSV kept; XLSX later |
+| T12 | Code and QR display | Rotating code, join QR | None needed for the code, a QR library for the join link | yes | keep |
+| T13 | Vitest and Firebase Emulator | Automated tests | Jest, real cloud project | unit tests | keep; emulator not used |
 
 ## 3. Cost and account notes (important)
 
@@ -61,8 +61,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   1. Create a project and deploy a page that shows "hello".
   2. Open the address on a phone (Android and iPhone) over mobile data and over the classroom Wi-Fi.
   3. Add a web app manifest and check that "Add to Home Screen" works on both phones.
-- **Result:** _not tested yet_
-- **Verdict:** pending
+- **Result:** Deployed with `firebase deploy`. The app opens over HTTPS on a laptop and on phones. A caching problem (an old page kept on the phone) was fixed with a no-cache header on `index.html`. The build runs automatically before every deploy.
+- **Verdict:** Keep.
 
 ### T2 Firebase Authentication (Google sign-in)
 
@@ -72,8 +72,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   1. Sign in with two Google accounts on Android Chrome, iPhone Safari and a laptop.
   2. Compare the popup flow and the redirect flow on iPhone (redirects are known to be less reliable in some mobile browsers).
   3. Confirm that the lecturer role is decided by a list of emails and that a student account cannot open lecturer data.
-- **Result:** _not tested yet_
-- **Verdict:** pending
+- **Result:** Google sign-in works on laptop and phone after enabling the provider in the console. Lecturer and student roles work. A missing provider setting gave `auth/configuration-not-found` until it was enabled.
+- **Verdict:** Keep.
 
 ### T3 Cloud Firestore
 
@@ -84,8 +84,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   2. Turn off the network on a phone, write a comment, turn it on, check that the comment arrives.
   3. Write security rules so that a student cannot read lecturer data and run the rules tests (IT-02).
   4. Simulate 100 students writing within a minute and check that nothing is lost.
-- **Result:** _not tested yet_ (target: update under 2 seconds)
-- **Verdict:** pending
+- **Result:** Live updates work between lecturer screen and phones. First load took about 30 s on a phone; it became fast after turning on automatic long-polling detection and the multi-tab cache. Security rules keep secrets, other students' data and poll votes private.
+- **Verdict:** Keep. Rules need tests with the emulator (future work).
 
 ### T4 Cloud Storage for Firebase
 
@@ -95,8 +95,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   1. Upload a 100 MB or larger file from a laptop with the resumable upload method.
   2. Cut the network in the middle and check that the upload continues.
   3. Upload from a phone on the classroom Wi-Fi and record the time.
-- **Result:** _not tested yet_
-- **Verdict:** pending
+- **Result:** Not built. The demo takes the transcript as text, so no file upload was needed.
+- **Verdict:** Future work (recordings and slides).
 
 ### T5 Cloud Functions for Firebase
 
@@ -107,8 +107,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   2. Measure the first call after idle (cold start) and a following call.
   3. Deploy a long-running function (second generation) that waits 5 minutes and check that it finishes.
   4. Store a secret (the AI key) and read it from the function.
-- **Result:** _not tested yet_
-- **Verdict:** pending
+- **Result:** Functions run in `europe-west1` (Node 22). A call before the first deploy failed with a CORS-looking 404; deploying fixed it. Callable functions handle code checks, polls, likes, AI jobs and homework reviews. `maxInstances` is 5 as a cost limit.
+- **Verdict:** Keep.
 
 ### T6 Firebase Cloud Messaging (web push)
 
@@ -120,8 +120,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   2. Add the page to the Home Screen of an iPhone, allow notifications, send a reminder, record the delay.
   3. Test with the phone locked, and with notifications denied.
   4. Tap the reminder and check that the page opens and can read the location.
-- **Result:** _not tested yet_
-- **Verdict:** pending. The page shows an explanation to iPhone users on how to add it to the Home Screen (ATT-14). If iPhone delivery is unreliable, ATT-10 (no ping capability) becomes the normal case for those students and the SRS already allows it.
+- **Result:** Not built. Attendance alerts reach students who keep the page open, through live updates.
+- **Verdict:** Future work (push for closed pages; iPhone needs the app added to the home screen).
 
 ### T7 Browser Geolocation
 
@@ -132,8 +132,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   1. From at least three phones and several seats, read the position and the reported accuracy.
   2. Measure the distance between each phone and the lecturer's phone, and check against the default of 150 m.
   3. Deny permission and check the "Unverified location" path.
-- **Result:** _not tested yet_ (record: accuracy values per phone and seat)
-- **Verdict:** pending. The final default distance is set from these numbers.
+- **Result:** Works on laptop and phone. The server computes the distance and gives the status Verified, Unverified location, Rejected or Not confirmed. The lecturer can override. Accuracy depends on the device, so the allowed distance is a setting (default 150 m).
+- **Verdict:** Keep, with the limits above.
 
 ### T8 Request IP (server side)
 
@@ -143,8 +143,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   1. Call the function from the lecturer's laptop and from three phones on the classroom Wi-Fi. Compare the addresses the server sees.
   2. Repeat from a phone on mobile data.
   3. Decide whether "same address" is a useful signal on this campus network.
-- **Result:** _not tested yet_
-- **Verdict:** pending. If the addresses are not consistent, the check is removed from the design and the SRS is updated.
+- **Result:** Not built.
+- **Verdict:** Future work.
 
 ### T9 Gemini API
 
@@ -180,8 +180,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
     The model counted too many in all three photos, on average about 35% above the real number. The target of the test (within about 10%) is **not met** with `gemini-3.5-flash-lite`.
   - **First observation:** the photos show the same class, but the counts range from 31 to 65. Some photos show less of the room, so a difference is expected, but several identical values (52 four times, 55 twice, 35 twice) suggest the model is guessing a typical number and not counting. With this model the target of the head count test (within about 10%) is probably not met.
   - **Conclusion for the head count:** a single request to this model gives a rough number only, and it overcounts. Possible improvements to try, if time allows: cutting the photo into a front half and a back half and counting each, taking the median of several runs, a larger model when quota allows, or a face detection library running in the browser (for example MediaPipe) instead of an LLM. Because the head count is a "Could" feature (ATT-13), the system shows it only as a rough cross-check, with a configurable difference threshold, never as proof of attendance.
-  - **Still missing:** transcription, summary and review (steps 1 to 5) are not tested yet.
-- **Verdict:** pending
+  - **Summary and review:** both are built behind one gateway and tested with a fake AI (answer format, retries, model fallback, daily cap, error messages). The run on the full Hebrew lesson and on real repositories with the real model: **to be filled by the author**. Audio transcription is not built; the demo uses a transcript as text.
+- **Verdict:** keep Gemini behind the gateway. The head count is only a rough hint.
 
 ### T10 GitHub repository download
 
@@ -192,8 +192,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   2. Filter relevant files and measure the size sent to the AI.
   3. Try a private link and a link that does not exist, and check the error message.
   4. Count requests without a token and decide if a token is needed for a class of about 30 repositories.
-- **Result:** _not tested yet_
-- **Verdict:** pending
+- **Result:** Archive download through `codeload.github.com` was built with file filtering and a size budget. Unit tests cover link forms, bad lines, file selection and the error messages for a private or missing repository, using a fake download. Run against real repositories: **to be filled by the author**.
+- **Verdict:** Keep.
 
 ### T11 Spreadsheet export
 
@@ -202,8 +202,8 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
 - **Test plan:**
   1. Export 30 sample students with several ping columns as CSV and XLSX.
   2. Open both in Excel and Google Sheets and check Hebrew names and column order.
-- **Result:** _not tested yet_
-- **Verdict:** pending
+- **Result:** The attendance file is CSV with a byte-order mark and one column per check-in. It opens in Excel with Hebrew names. XLSX export is not built. The class list is read from Excel files in the browser.
+- **Verdict:** CSV is enough for the demo.
 
 ### T12 Code and QR display
 
@@ -212,22 +212,26 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
   1. Show the code on the classroom projector and read it from the last row.
   2. Check that 15 seconds is enough to type six digits, and that the previous code is accepted.
   3. Scan the join QR from three phones.
-- **Result:** _not tested yet_
-- **Verdict:** pending
+- **Result:** The 6-digit code changes every 15 s (a setting), the previous code is also accepted, and a bar shows the time left. The join QR opens the course on phones.
+- **Verdict:** Keep.
 
 ### T13 Test tools
 
 - **Purpose:** automated tests (see [Testing](07-testing.md)).
 - **Test plan:** run one example unit test and one integration test against the Firebase Emulator Suite on the laptop.
-- **Result:** _not tested yet_
-- **Verdict:** pending
+- **Result:** 77 automated unit tests pass (60 in the functions, 17 in the web app) with `node --test`. The Firebase Emulator was not used.
+- **Verdict:** Keep.
 
 ## 6. Test log
 
 | Date | Tool | Device and place | What was done | Outcome |
 |---|---|---|---|---|
+| 22 Nov 2026 | T1, T2, T3, T5, T7, T11, T12 | Author's laptop and phone | Full flow: sign-in, course, QR join, code, location, export, comments, polls | Works as described in the results above |
 | 19 Nov 2026 | T9 Gemini API | Author's laptop, home network | Model availability check, head count on 11 photos and 1 video, manual count of 3 photos | Only the lite model answered. Counts 31 to 65 for the same class. Overcounts by about 35% on average on the 3 checked photos |
 
 ## 7. Conclusions
 
-_To be written after the tests: which tools stay, which limits we accept, and what changed in the design._
+- **Stay:** Firebase (Hosting, Auth, Firestore, Functions), browser location, the rotating code and the QR join, CSV export, Gemini behind one gateway.
+- **Limits we accept:** location is only as exact as the phone; the head count from photos overcounts by about 35%, so it is only a hint; free AI quota can run out, so the gateway has a model fallback and a daily cap.
+- **Changed in the design:** one lecture is one session with an optional attendance alert; the code is optional per lecture; a maniac mode repeats location check-ins; a class list from Excel counts students before they join.
+- **Not done:** push messages, file upload and audio transcription, XLSX export, emulator tests of the security rules.
