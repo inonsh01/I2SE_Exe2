@@ -197,7 +197,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | NFR-11 | Reliability | If the LLM service fails, the user sees a clear message and can retry. The rest of the system keeps working | T |
 | NFR-12 | Text | All text input and exports support non-English characters (names in Hebrew), and CSV exports open correctly in Excel | T |
 | NFR-13 | Transparency | The interface and documentation state that uploaded material is sent to an external AI service | I |
-| NFR-13 | Every button that waits for the network shows a spinner and cannot be tapped twice. The first tap of the main attendance actions should not wait for a cold start (functions kept warm, a setting), and the phone location is read early, while the student types the code | Should | D |
+| NFR-14 | Responsiveness | Every button that waits for the network shows a spinner and cannot be tapped twice. The first tap of the main attendance actions should not wait for a cold start (functions kept warm, a setting), and the phone location is read early, while the student types the code | D |
 
 ## 5. External interfaces
 
