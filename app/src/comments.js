@@ -4,7 +4,7 @@ import {
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "./firebase.js";
 import { sortComments } from "./commentSort.js";
-import { esc, timeOf } from "./ui.js";
+import { esc, timeOf, friendlyError } from "./ui.js";
 
 export const MAX_COMMENT_LENGTH = 300;   // the security rules use the same limit
 
@@ -60,7 +60,7 @@ export function mountStudentComments(box, user, course) {
       if (!text) return;
       const anonymous = document.getElementById("canon").checked;
       input.value = "";                                   // cleared at once; the comment shows as "sending..." until it is saved
-      postComment(user, course.id, s.id, text, anonymous).catch((e) => alert(`The comment was not sent: ${e.message}`));
+      postComment(user, course.id, s.id, text, anonymous).catch((e) => alert(`The comment was not sent: ${friendlyError(e)}`));
     };
     document.getElementById("cfeed").onclick = (e) => {
       const b = e.target.closest("button.like"); if (!b) return;

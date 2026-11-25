@@ -1,4 +1,4 @@
-import { esc, showError, timeOf } from "./ui.js";
+import { esc, showError, timeOf, friendlyError } from "./ui.js";
 import { percent, winners } from "./pollMath.js";
 import {
   createPoll, votePoll, closePoll, watchPolls, watchAllResults, watchResult, watchMyVotes, getPollHistory,
@@ -58,7 +58,7 @@ export function mountLecturerPolls(box, course, sessionId) {
         try {
           await createPoll({ courseId: course.id, sessionId, question: draft.question, options: draft.options });
           draft = { question: "", options: ["", ""] };
-        } catch (err) { document.getElementById("perr").textContent = err.message; e.target.disabled = false; }
+        } catch (err) { document.getElementById("perr").textContent = friendlyError(err); e.target.disabled = false; }
       };
     };
     draw();
@@ -97,7 +97,7 @@ export function mountStudentPolls(box, user, course) {
       const b = e.target.closest(".votebtn"); if (!b) return;
       box.querySelectorAll(".votebtn").forEach((x) => { x.disabled = true; });
       try { await votePoll({ courseId: course.id, sessionId: s.id, pollId: b.dataset.poll, optionId: b.dataset.opt }); }
-      catch (err) { alert(err.message); box.querySelectorAll(".votebtn").forEach((x) => { x.disabled = false; }); }
+      catch (err) { alert(friendlyError(err)); box.querySelectorAll(".votebtn").forEach((x) => { x.disabled = false; }); }
     };
     stops = [
       watchPolls(course.id, s.id, (list) => {
@@ -127,5 +127,5 @@ export async function renderPollHistory(box, course) {
         <span class="muted">${g.session.openedAt?.toDate?.().toLocaleDateString("en-GB") ?? ""}</span>
         ${g.polls.map((p) => `<div class="pollbox"><strong>${esc(p.question)}</strong> <span class="muted">${p.status === "active" ? "(still open)" : timeOf(p.closedAt)}</span>${bars(p, p.result)}</div>`).join("")}
       </div>`).join("") : '<p class="muted">No polls yet.</p>');
-  } catch (e) { box.innerHTML = `<h3>History</h3><p class="error">${esc(e.message)}</p>`; }
+  } catch (e) { box.innerHTML = `<h3>History</h3><p class="error">${esc(friendlyError(e))}</p>`; }
 }

@@ -1,4 +1,6 @@
 import { logOut } from "./auth.js";
+import { friendlyError } from "./friendlyError.js";
+export { friendlyError };
 
 export const root = document.getElementById("app");
 export const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -45,7 +47,9 @@ export function page(content, user, role, active) {
 }
 
 export function showError(e) {
-  page(`<div class="center"><h1>Something went wrong</h1><p class="error">${esc(e.message)}</p>
+  console.error(e);
+  page(`<div class="center"><h1>Something went wrong</h1><p class="error">${esc(friendlyError(e))}</p>
+    ${e?.code ? `<p class="hint">Technical detail: ${esc(e.code)}${e.message && e.message !== e.code ? ` - ${esc(e.message)}` : ""}</p>` : ""}
     <button class="primary" onclick="location.reload()">Try again</button></div>`);
 }
 

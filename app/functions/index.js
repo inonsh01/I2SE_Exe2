@@ -2,6 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { setGlobalOptions } from "firebase-functions/v2";
+import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { randomBytes } from "node:crypto";
@@ -433,6 +434,7 @@ export const deleteCourse = onCall({ timeoutSeconds: 300 }, async (request) => {
   const uid = need(request);
   const { courseId } = request.data;
   await requireLecturer(courseId, uid);
+  try {
   const members = await db.collection(`courses/${courseId}/members`).get();
   for (let i = 0; i < members.docs.length; i += 400) {
     const batch = db.batch();
@@ -443,4 +445,8 @@ export const deleteCourse = onCall({ timeoutSeconds: 300 }, async (request) => {
   await Promise.all(active.docs.map((d) => d.ref.delete()));
   await db.recursiveDelete(courseRef(courseId));
   return { ok: true };
+  } catch (e) {
+    logger.error("deleteCourse failed", { courseId, message: e?.message, code: e?.code });
+    throw new HttpsError("internal", `The course could not be deleted (${e?.message ?? "unknown error"}). Try again.`);
+  }
 });

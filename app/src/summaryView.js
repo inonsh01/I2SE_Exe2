@@ -1,4 +1,4 @@
-import { esc, timeOf } from "./ui.js";
+import { esc, timeOf, friendlyError } from "./ui.js";
 import { createSummaryJob, watchSummaryJobs } from "./summaries.js";
 import { summaryToMarkdown } from "./summaryFormat.js";
 import { downloadCsv } from "./exportCsv.js";
@@ -40,7 +40,7 @@ export function mountSummaries(box, user, course) {
     if (text.value.trim().length < 50) { err.textContent = "The text is too short."; return; }
     e.target.disabled = true; e.target.textContent = "Sent. You can leave this page.";
     createSummaryJob({ courseId: course.id, title: document.getElementById("stitle").value.trim(), text: text.value })
-      .catch((error) => { if (error.code !== "functions/deadline-exceeded") err.textContent = error.message; });   // the job list shows the real state
+      .catch((error) => { if (error.code !== "functions/deadline-exceeded") err.textContent = friendlyError(error); });   // the job list shows the real state
     text.value = ""; count();
     setTimeout(() => { e.target.disabled = false; e.target.textContent = "Create summary"; }, 4000);
   };

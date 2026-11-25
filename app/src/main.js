@@ -10,7 +10,7 @@ import { mountStudentComments } from "./comments.js";
 import { isAttendanceOpen, formatLeft } from "./attendanceWindow.js";
 import { mountStudentPolls } from "./pollsView.js";
 import { mountStudentReviews } from "./reviewView.js";
-import { esc, page, showError, stopWatching, watchers, timeOf, STATUS, setNavHandler } from "./ui.js";
+import { esc, page, showError, stopWatching, watchers, timeOf, STATUS, setNavHandler, friendlyError } from "./ui.js";
 
 // A join link opened before sign-in is remembered until the student is signed in.
 const params = new URLSearchParams(location.search);
@@ -81,7 +81,7 @@ async function studentHome(user) {
     <div id="comments" class="card" hidden></div>
     <div id="myreviews" class="card" hidden></div>`, user, "student", "home");
   try { await studentCourse(user); }
-  catch (e) { document.getElementById("course").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+  catch (e) { document.getElementById("course").innerHTML = `<p class="error">${esc(friendlyError(e))}</p>`; }
 }
 
 async function studentCourse(user) {
@@ -117,7 +117,7 @@ function attendancePanel(user, course) {
   watchers.push(watchOpenSession(course.id, (session) => {
     inner(); inner = () => {};
     studentView(box, user, course, session, (f) => { inner = f; });
-  }, (e) => { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }));
+  }, (e) => { box.innerHTML = `<p class="error">${esc(friendlyError(e))}</p>`; }));
 }
 
 function studentView(box, user, course, session, setCleanup) {
@@ -197,7 +197,7 @@ function watchPingPrompts(course, session, user) {
         e.target.textContent = "Sending...";
         const r = await answerPing({ courseId: course.id, sessionId: session.id, pingId: ping.id, location });
         if (r.ok || r.expired) { answered.add(ping.id); return close(); }
-      } catch (err) { msg.textContent = err.message; }
+      } catch (err) { msg.textContent = friendlyError(err); }
       e.target.disabled = false; e.target.textContent = "I am here";
     };
   };
@@ -241,7 +241,7 @@ function showStudentPrompt(course, session, force) {
       const r = await confirmAttendance({ courseId: course.id, sessionId: session.id, code: input.value, location });
       if (r.ok) { el.remove(); return; }
       msg.textContent = r.locked ? "Too many wrong codes. Ask the lecturer." : `Wrong code. ${r.remaining} attempts left.`;
-    } catch (e) { msg.textContent = e.message; }
+    } catch (e) { msg.textContent = friendlyError(e); }
     btn.disabled = false; btn.textContent = "Confirm";
   };
   document.getElementById("send").onclick = send;

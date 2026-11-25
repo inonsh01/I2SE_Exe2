@@ -1,4 +1,4 @@
-import { esc, timeOf } from "./ui.js";
+import { esc, timeOf, friendlyError } from "./ui.js";
 import { createReviewBatch, runReviews, watchBatches, watchBatchReviews, watchMyReviews } from "./reviews.js";
 import { reviewsToCsv, standingText } from "./reviewMath.js";
 import { downloadCsv } from "./exportCsv.js";
@@ -56,7 +56,7 @@ export function mountHomework(box, user, course) {
         try { again = (await runReviews({ courseId: course.id, batchId })).remaining > 0; }
         catch (e) { if (e.code !== "functions/deadline-exceeded") throw e; }   // the live list shows the real state
       }
-    } catch (e) { document.getElementById("herr").textContent = e.message; }
+    } catch (e) { document.getElementById("herr").textContent = friendlyError(e); }
     finally { running.delete(batchId); render(); }
   };
 
@@ -69,7 +69,7 @@ export function mountHomework(box, user, course) {
         criteria: document.getElementById("hcrit").value, repos: repos.value,
       });
       repos.value = ""; drive(batchId);
-    } catch (error) { err.textContent = error.message; }
+    } catch (error) { err.textContent = friendlyError(error); }
     e.target.disabled = false;
   };
 

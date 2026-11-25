@@ -55,6 +55,7 @@
 | UT-33 | `parseRoster`, `parseCsv`, `mergeMembers` | Hebrew and English headers; e-mails lower-cased; bad and duplicate rows dropped; joined students matched by e-mail; others added as not joined | AUTH-10, AUTH-11 |
 | UT-34 | `attendanceOpenNow` | Open before the end time, closed after it, grace for the network; closed by hand or ended lecture is closed; old lectures without an end time stay open | ATT-16 |
 | UT-35 | `roundToHalfHour`, `lessonLabel` | Times round to :00 or :30 (a tie rounds up); label is "Lesson N · dd/mm hh:mm" | ATT-17 |
+| UT-36 | `friendlyError` | A bare "internal" or "unavailable" becomes an action message; a specific server message is kept; known codes have their own text | NFR-15 |
 | UT-17 | `ReviewJob.viewFor` | A student gets only their own review. The anonymous position contains no names or other students' scores | HWK-06 |
 | UT-18 | `LectureSummaryService` | A transcript input skips transcription. A link that needs a login gives a clear message | VID-01, VID-02 |
 | UT-19 | `Setting` and `SettingsService` | Values outside a sensible range are refused. Reset restores the default. Changes are logged. `isLecturer` is true only for listed emails | CFG-01 to CFG-03, AUTH-02 |
@@ -133,6 +134,7 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 | AUTH-10 to AUTH-12 | UT-33, MT-14 |
 | ATT-17 | UT-35, MT-13 |
 | AUTH-13, NFR-14 | MT-15 |
+| NFR-15 | UT-36 |
 | ATT-16 | UT-34 |
 | AUTH-05, AUTH-06, AUTH-08 | IT-02 (a non-member cannot read course data), demo |
 | AUTH-07, AUTH-09 | Demo |

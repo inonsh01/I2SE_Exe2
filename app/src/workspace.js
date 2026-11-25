@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { esc, page, stopWatching, watchers, timeOf, showError, modal } from "./ui.js";
+import { esc, page, stopWatching, watchers, timeOf, showError, modal, friendlyError } from "./ui.js";
 import { watchMembers, joinLink } from "./courses.js";
 import { watchOpenSession, closeSession, nextLessonNumber } from "./sessions.js";
 import { lessonLabel, lessonTitle } from "./lessonFormat.js";
@@ -141,7 +141,7 @@ function overview(box) {
   let alive = true;
   ws.cleanup = () => { alive = false; };
   loadStats(course.id).then((st) => { if (alive) document.getElementById("stats").innerHTML = statsHtml(st, ws.members.length); })
-    .catch((e) => { if (alive) document.getElementById("stats").innerHTML = `<p class="error">${esc(e.message)}</p>`; });
+    .catch((e) => { if (alive) document.getElementById("stats").innerHTML = `<p class="error">${esc(friendlyError(e))}</p>`; });
 }
 
 /** Four numbers, a bar chart of attendance per lecture, and a donut for the latest lecture. */
