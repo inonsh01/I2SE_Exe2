@@ -140,3 +140,6 @@ main.wide { max-width: 1060px; }
 .legend { list-style: none; margin: 0; padding: 0; }
 .legend li { margin: .25rem 0; font-size: .92rem; }
 .legend .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .5rem; }
+
+.dialog { background: #fff; border-radius: 14px; padding: 1.4rem; max-width: 26rem; width: 100%; box-shadow: 0 10px 40px rgba(20,30,60,.25); }
+.dialog h3 { margin-top: 0; }

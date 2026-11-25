@@ -24,3 +24,9 @@ export function watchOpenSession(courseId, cb, onError) {
     cb(d ? { id: d.id, ...d.data() } : null);
   }, onError);
 }
+
+/** The number of the next lecture of the course: lectures so far plus one. */
+export async function nextLessonNumber(courseId) {
+  const { getCountFromServer } = await import("firebase/firestore");
+  return (await getCountFromServer(sessions(courseId))).data().count + 1;
+}

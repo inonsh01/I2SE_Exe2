@@ -1,7 +1,8 @@
 import QRCode from "qrcode";
 import { esc, page, stopWatching, watchers, timeOf, showError } from "./ui.js";
 import { watchMembers, joinLink } from "./courses.js";
-import { watchOpenSession, closeSession } from "./sessions.js";
+import { watchOpenSession, closeSession, nextLessonNumber } from "./sessions.js";
+import { lessonLabel, lessonTitle } from "./lessonFormat.js";
 import { startLecture, getLastSession } from "./attendance.js";
 import { closeActivePolls } from "./polls.js";
 import { getLocation } from "./location.js";
@@ -82,23 +83,61 @@ function showQr(course, link) {
   el.onclick = close;
 }
 
+/** A small dialog over the page. `buttons` = [{ label, cls, run }]. Closes on Esc, on a tap outside, and after a button. */
+function modal(html, buttons) {
+  const el = document.createElement("div");
+  el.className = "overlay";
+  el.innerHTML = `<div class="dialog">${html}<div class="actions">${buttons.map((b, i) => `<button data-i="${i}" class="${b.cls ?? ""}">${b.label}</button>`).join("")}</div></div>`;
+  const close = () => { el.remove(); removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  addEventListener("keydown", onKey);
+  el.onclick = (e) => {
+    if (e.target === el) return close();
+    const i = e.target.closest("[data-i]")?.dataset.i;
+    if (i == null) return;
+    if (buttons[i].keepOpen) { buttons[i].run(e.target, close); return; }
+    close(); buttons[i].run?.();
+  };
+  document.body.appendChild(el);
+  return close;
+}
+
+function joinDialog(course, link) {
+  modal(`<h3>Join the course</h3><p>One link and one QR code for the whole course. Students join once and stay in the course for every lecture.</p>`, [
+    { label: "🔗 Copy link", keepOpen: true, run: async (btn) => { await navigator.clipboard.writeText(link); btn.textContent = "✔ Copied"; } },
+    { label: "▦ Show QR on full screen", cls: "primary", run: () => showQr(course, link) },
+    { label: "Close" },
+  ]);
+}
+
+async function beginLecture(send) {
+  const { course } = ws, btn = document.getElementById("startlec");
+  btn.disabled = true;
+  try {
+    let location = null;
+    if (send) { btn.textContent = "Getting your location..."; location = await getLocation(); }
+    btn.textContent = "Starting...";
+    const title = lessonTitle(await nextLessonNumber(course.id));
+    await startLecture({ courseId: course.id, title, location, sendAttendance: send });
+    if (send) go("attendance");
+  } catch (err) { showError(err); btn.disabled = false; btn.textContent = "▶ Start new lecture"; }
+}
+
 function overview(box) {
-  const { course, session, user } = ws, link = joinLink(course.id);
+  const { course, session } = ws, link = joinLink(course.id);
   box.innerHTML = `<h1>${esc(course.name)}</h1>
     <p class="sub">Students in class: <strong id="count">${ws.members.length}</strong></p>
-    <div class="actions" style="margin:0 0 1.4rem"><button id="copy">🔗 Copy link</button><button id="qrbtn">▦ Show QR on full screen</button></div>
-    <div class="card" id="lecture"></div>
+    <div class="actions" style="margin:0 0 1.4rem">
+      <button id="joinbtn">👥 Join to course</button>
+      ${session ? "" : '<button id="startlec" class="primary">▶ Start new lecture</button>'}
+    </div>
+    ${session ? '<div class="card" id="lecture"></div>' : ""}
     <h2>At a glance</h2><div id="stats"><p class="muted">Loading...</p></div>`;
-  document.getElementById("qrbtn").onclick = () => showQr(course, link);
-  document.getElementById("copy").onclick = async (e) => {
-    await navigator.clipboard.writeText(link);
-    e.target.textContent = "✔ Copied";
-    setTimeout(() => { e.target.textContent = "🔗 Copy link"; }, 1500);
-  };
+  document.getElementById("joinbtn").onclick = () => joinDialog(course, link);
 
-  const lec = document.getElementById("lecture");
   if (session) {
-    lec.innerHTML = `<h3>🟢 Lecture in progress</h3><p>${esc(session.title)}, started at ${timeOf(session.openedAt)}.</p>
+    const lec = document.getElementById("lecture");
+    lec.innerHTML = `<h3>🟢 ${esc(session.title)} in progress</h3><p>Started at ${timeOf(session.openedAt)}.</p>
       <div class="actions"><button id="toatt" class="primary">Open attendance</button><button id="end" class="danger">End lecture</button></div>`;
     document.getElementById("toatt").onclick = () => go("attendance");
     const end = document.getElementById("end");
@@ -112,23 +151,9 @@ function overview(box) {
       try { await closeActivePolls(course.id, session.id); await closeSession(course.id, session.id); } catch (e) { showError(e); }
     };
   } else {
-    lec.innerHTML = `<h3>Start a lecture</h3>
-      <label class="field">Lecture name<input id="ltitle" value="${esc(course.name)} - ${new Date().toLocaleDateString("en-GB")}"></label>
-      <label class="check"><input type="checkbox" id="sendatt" checked><span>Send the attendance alert when the lecture starts</span></label>
-      <p class="hint">You can also send the alert later, from the Attendance page.</p>
-      <div class="actions"><button id="startlec" class="primary">Start lecture</button></div>`;
-    document.getElementById("startlec").onclick = async (e) => {
-      const send = document.getElementById("sendatt").checked;
-      const title = document.getElementById("ltitle").value.trim();
-      e.target.disabled = true;
-      try {
-        let location = null;
-        if (send) { e.target.textContent = "Getting your location..."; location = await getLocation(); }
-        e.target.textContent = "Starting...";
-        await startLecture({ courseId: course.id, title, location, sendAttendance: send });
-        if (send) go("attendance");
-      } catch (err) { showError(err); }
-    };
+    document.getElementById("startlec").onclick = () => modal(
+      `<h3>Start a new lecture</h3><p>Send the attendance alert to all students now?</p><p class="hint">You can also send it later from the Attendance page.</p>`,
+      [{ label: "Yes, send", cls: "primary", run: () => beginLecture(true) }, { label: "No", run: () => beginLecture(false) }]);
   }
 
   let alive = true;
@@ -158,8 +183,8 @@ function statsHtml(st, members) {
       <ul class="legend">${parts.map(([c, n, t]) => `<li><span class="dot" style="background:${c}"></span>${t}: <strong>${n}</strong></li>`).join("")}</ul></div>`;
   }
   return `<div class="tiles">${tile("👥", members, "Students")}${tile("🎓", st.lectureCount, "Lectures")}${tile("✅", avg == null ? "-" : `${avg}%`, "Average attendance")}${tile("📝", st.summaryCount, "AI summaries")}</div>
-    <div class="card" style="margin-top:1rem"><h3>Attendance per lecture</h3>${chart}</div>
-    ${donut ? `<div class="card" style="margin-top:1rem"><h3>Latest lecture: ${esc(last.title)}</h3>${donut}</div>` : ""}`;
+    ${donut ? `<div class="card" style="margin-top:1rem"><h3>Latest lecture: ${esc(lessonLabel(last))}</h3>${donut}</div>` : ""}
+    <div class="card" style="margin-top:1rem"><h3>Attendance per lecture</h3>${chart}</div>`;
 }
 
 // ---------- Attendance ----------
