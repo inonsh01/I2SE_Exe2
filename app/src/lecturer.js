@@ -57,12 +57,14 @@ export async function showSettings(u) {
   page(`<h1>Settings</h1><p class="sub">These settings apply from the next lecture or alert you send.</p><div class="card"><p class="muted">Loading...</p></div>`, user, "lecturer", "settings");
   try {
     const p = await getPrefs(user.uid);
-    const [pMin, pMax] = PREF_LIMITS.codePeriodSec, [dMin, dMax] = PREF_LIMITS.maxDistanceM;
+    const [pMin, pMax] = PREF_LIMITS.codePeriodSec, [dMin, dMax] = PREF_LIMITS.maxDistanceM, [wMin, wMax] = PREF_LIMITS.attendanceWindowSec;
     document.querySelector("main .card").innerHTML = `
       <h3>Attendance</h3>
       <label class="check"><input type="checkbox" id="reqcode" ${p.requireCode ? "checked" : ""}><span>Require the 6-digit code ${help("When this is off, you only send the alert and students confirm with one tap. The location check still works. This is easier, but weaker: a student who does not share location is only marked as unverified.")}</span></label>
       <label class="field" style="margin-top:1.4rem">Code changes every (seconds, ${pMin} to ${pMax})
         <input type="number" id="period" min="${pMin}" max="${pMax}" value="${p.codePeriodSec}"></label>
+      <label class="field">Attendance alert stays open for (seconds, ${wMin} to ${wMax}) ${help("After you send the alert, students have this long to confirm. A countdown shows the time left and the alert closes by itself. Check-ins of maniac mode have their own 60 seconds.")}
+        <input type="number" id="window" min="${wMin}" max="${wMax}" value="${p.attendanceWindowSec}"></label>
       <label class="field">Allowed distance from you (meters, ${dMin} to ${dMax})
         <input type="number" id="dist" min="${dMin}" max="${dMax}" value="${p.maxDistanceM}"></label>
       <h3 style="margin-top:2rem">Check-ins during the lecture</h3>
@@ -78,6 +80,7 @@ export async function showSettings(u) {
       const prefs = {
         requireCode: document.getElementById("reqcode").checked,
         codePeriodSec: clamp(document.getElementById("period").value, PREF_LIMITS.codePeriodSec, p.codePeriodSec),
+        attendanceWindowSec: clamp(document.getElementById("window").value, PREF_LIMITS.attendanceWindowSec, p.attendanceWindowSec),
         maxDistanceM: clamp(document.getElementById("dist").value, PREF_LIMITS.maxDistanceM, p.maxDistanceM),
         pingMode: document.getElementById("pingmode").checked,
         devMode: document.getElementById("devmode").checked,

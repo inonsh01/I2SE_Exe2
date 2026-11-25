@@ -6,6 +6,7 @@ import { confirmAttendance, watchMyAttendance, answerPing, watchLatestPing, watc
 import { getLocation } from "./location.js";
 import { lecturerHome, showSettings } from "./lecturer.js";
 import { mountStudentComments } from "./comments.js";
+import { isAttendanceOpen, formatLeft } from "./attendanceWindow.js";
 import { mountStudentPolls } from "./pollsView.js";
 import { mountStudentReviews } from "./reviewView.js";
 import { esc, page, showError, stopWatching, watchers, timeOf, STATUS, setNavHandler } from "./ui.js";
@@ -120,12 +121,24 @@ function attendancePanel(user, course) {
 
 function studentView(box, user, course, session, setCleanup) {
   document.getElementById("prompt")?.remove();
-  if (!session || !session.attendanceOpen) {
+  if (!session || !isAttendanceOpen(session, Date.now())) {
     box.innerHTML = session
       ? `<h3>🟢 Lecture in progress</h3><p>${esc(session.title)}. Attendance is not open right now. Keep this page open.</p>`
       : `<h3>✅ Attendance</h3><p>No lecture is running right now. Keep this page open.</p>`;
     return;
   }
+  // The alert closes by itself: a countdown is shown, and at zero this view is built again (and shows "not open").
+  const closeAt = session.attendanceClosesAt?.toMillis?.();
+  let cdTimer = null, cleanup = () => {};
+  if (closeAt != null) {
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((closeAt - Date.now()) / 1000));
+      const el = document.getElementById("cd"); if (el) el.textContent = formatLeft(left);
+      if (left <= 0) { cleanup(); studentView(box, user, course, session, setCleanup); } else cdTimer = setTimeout(tick, 250);
+    };
+    cdTimer = setTimeout(tick, 0);
+  }
+  const cd = closeAt != null ? '<p class="countdown">Closes in <strong id="cd">0:00</strong></p>' : "";
   const stop = watchMyAttendance(course.id, session.id, user.uid, (mine) => {
     if (mine?.status === "VERIFIED") {
       document.getElementById("prompt")?.remove();
@@ -139,14 +152,15 @@ function studentView(box, user, course, session, setCleanup) {
         ${mine.overridden ? "" : '<button id="enter">Try again with location</button>'}`;
       document.getElementById("enter")?.addEventListener("click", () => showStudentPrompt(course, session, true));
     } else {
-      box.innerHTML = `<h3>🔔 Attendance is open</h3><p>${session.requireCode === false ? "Tap to confirm that you are here." : "Enter the code that the lecturer shows."}</p>
+      box.innerHTML = `<h3>🔔 Attendance is open</h3>${cd}<p>${session.requireCode === false ? "Tap to confirm that you are here." : "Enter the code that the lecturer shows."}</p>
         <div class="actions"><button id="enter" class="primary">${session.requireCode === false ? "Confirm I am here" : "Enter the code"}</button></div>`;
       document.getElementById("enter").onclick = () => showStudentPrompt(course, session, true);
       showStudentPrompt(course, session, false);
     }
   });
   const stopPings = session.pingScheduled ? watchPingPrompts(course, session, user) : () => {};
-  setCleanup(() => { stop(); stopPings(); document.getElementById("prompt")?.remove(); });
+  cleanup = () => { clearTimeout(cdTimer); stop(); stopPings(); document.getElementById("prompt")?.remove(); };
+  setCleanup(cleanup);
 }
 
 /** Check-ins: when the newest one is open and not answered yet, the student sees "are you still here?". */

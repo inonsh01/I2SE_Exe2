@@ -16,6 +16,7 @@ import { AIGateway } from "./ai/gateway.js";
 import { SummaryJob, MAX_TRANSCRIPT_CHARS } from "./jobs/summary.js";
 import { ReviewJob, parseCriteria, classStats, anonComparison, buildComparisonPrompt, parseComparison } from "./jobs/review.js";
 import { parseRepoList, fetchRepoFiles } from "./repo.js";
+import { attendanceOpenNow } from "./attendanceWindow.js";
 import { cleanPoint, decideStatus } from "./geo.js";
 
 setGlobalOptions({ region: SETTINGS.region, maxInstances: SETTINGS.maxInstances });
@@ -37,6 +38,7 @@ const openFields = (prefs, alreadyScheduled = false) => {
   const fields = {
     attendanceOpen: true, attendanceOpenedAt: FieldValue.serverTimestamp(),
     requireCode: prefs.requireCode, codePeriodSec: prefs.codePeriodSec, maxDistanceM: prefs.maxDistanceM,
+    attendanceWindowSec: prefs.attendanceWindowSec, attendanceClosesAt: Timestamp.fromMillis(Date.now() + prefs.attendanceWindowSec * 1000),
   };
   if (prefs.pingMode && !alreadyScheduled) {
     const intervalMin = prefs.devMode ? SETTINGS.devPingIntervalMin : SETTINGS.pingIntervalMin;
@@ -111,7 +113,7 @@ export const getCode = onCall(async (request) => {
   const { courseId, sessionId } = request.data;
   await requireLecturer(courseId, uid);
   const [session, secret] = await Promise.all([sessionRef(courseId, sessionId).get(), secretRef(courseId, sessionId).get()]);
-  if (!session.exists || session.data().status !== "open" || !session.data().attendanceOpen) throw new HttpsError("failed-precondition", "Attendance is not open.");
+  if (!session.exists || !attendanceOpenNow(session.data(), Date.now())) throw new HttpsError("failed-precondition", "Attendance is not open.");
   const period = session.data().codePeriodSec;
   const now = Date.now();
   return { code: currentCode(secret.data().secret, now, period), msLeft: msLeft(now, period), periodSec: period };
@@ -131,7 +133,7 @@ export const confirmAttendance = onCall(async (request) => {
       tx.get(attRef),
     ]);
     if (!member.exists) throw new HttpsError("permission-denied", "Join the course first.");
-    if (!session.exists || session.data().status !== "open" || !session.data().attendanceOpen) throw new HttpsError("failed-precondition", "Attendance is closed.");
+    if (!session.exists || !attendanceOpenNow(session.data(), Date.now(), SETTINGS.pingGraceMs)) throw new HttpsError("failed-precondition", "Attendance is closed.");
     const prev = att.exists ? att.data() : {};
     // Verified or approved by the lecturer: nothing more to do. Otherwise the student may retry (for example after enabling location).
     if (prev.codeOk && (prev.status === "VERIFIED" || prev.overridden)) return { ok: true, already: true, status: prev.status };

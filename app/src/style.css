@@ -143,3 +143,5 @@ main.wide { max-width: 1060px; }
 
 .dialog { background: #fff; border-radius: 14px; padding: 1.4rem; max-width: 26rem; width: 100%; box-shadow: 0 10px 40px rgba(20,30,60,.25); }
 .dialog h3 { margin-top: 0; }
+.countdown { text-align: center; font-size: 1.1rem; margin: .4rem 0; }
+.countdown strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }

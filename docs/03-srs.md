@@ -94,6 +94,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | ATT-12 | The lecturer can see a live count of confirmed students | Must | D |
 | ATT-13 | The lecturer can upload a classroom photo and receive an automatic head count, shown next to the number of confirmed students so that a large difference is visible | Could | D |
 | ATT-15 | When attendance opens, students who joined the course but do not have the page open receive a push notification (see ATT-14 for iPhone) | Should | D |
+| ATT-16 | The attendance alert closes by itself after a time set by the lecturer (default 60 seconds, 10 to 600). Lecturer and students see a countdown. The server refuses confirmations after the end. Closing by hand is still possible. Check-ins of maniac mode have their own window and are not affected | Must | T |
 | ATT-14 | On an iPhone, when the page is open in a normal browser tab, the page shows a short explanation of how to add it to the Home Screen to receive reminders. The explanation is not shown when the page is already installed, or on devices that do not need it | Should | D |
 
 **Attendance statuses**

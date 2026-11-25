@@ -53,6 +53,7 @@
 | UT-31 | `parseRepoUrl`, `parseRepoList`, `selectFiles` | Links in all usual forms; duplicates and bad lines handled; README and docs picked first within the size budget | HWK-01, HWK-02, HWK-09 |
 | UT-32 | `parseReview`, `classStats`, `anonComparison` | Weighted total computed locally; scores clamped; rank and percentile contain no names | HWK-06, HWK-10 |
 | UT-33 | `parseRoster`, `parseCsv`, `mergeMembers` | Hebrew and English headers; e-mails lower-cased; bad and duplicate rows dropped; joined students matched by e-mail; others added as not joined | AUTH-10, AUTH-11 |
+| UT-34 | `attendanceOpenNow` | Open before the end time, closed after it, grace for the network; closed by hand or ended lecture is closed; old lectures without an end time stay open | ATT-16 |
 | UT-17 | `ReviewJob.viewFor` | A student gets only their own review. The anonymous position contains no names or other students' scores | HWK-06 |
 | UT-18 | `LectureSummaryService` | A transcript input skips transcription. A link that needs a login gives a clear message | VID-01, VID-02 |
 | UT-19 | `Setting` and `SettingsService` | Values outside a sensible range are refused. Reset restores the default. Changes are logged. `isLecturer` is true only for listed emails | CFG-01 to CFG-03, AUTH-02 |
@@ -126,6 +127,7 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 |---|---|
 | AUTH-01 to AUTH-04 | UT-19, IT-02, MT-01, MT-02, MT-11 |
 | AUTH-10, AUTH-11 | UT-33 |
+| ATT-16 | UT-34 |
 | AUTH-05, AUTH-06, AUTH-08 | IT-02 (a non-member cannot read course data), demo |
 | AUTH-07, AUTH-09 | Demo |
 | VID-04, VID-05, VID-06, VID-07, VID-10, VID-11 | UT with a fake AI service (model fallback, busy retry, daily cap, unusable answer, job states waiting-running-done-failed, summary parsing and Markdown), demo with a real transcript |
