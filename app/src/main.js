@@ -1,6 +1,7 @@
 import "./style.css";
 import "./busy.js";
-import { signIn, onUser, getRole, saveRole } from "./auth.js";
+import { signIn, onUser, getProfile, saveRole, saveTerms, logOut } from "./auth.js";
+import { showTerms, TERMS_VERSION } from "./terms.js";
 import { joinCourse, getCourse, getMemberships } from "./courses.js";
 import { watchOpenSession } from "./sessions.js";
 import { confirmAttendance, watchMyAttendance, answerPing, watchLatestPing, watchMyPingAnswers } from "./attendance.js";
@@ -252,8 +253,12 @@ onUser(async (user) => {
   page(`<div class="center"><p class="sub">Loading...</p></div>`, user);
   const t0 = performance.now();
   try {
-    const role = await getRole(user.uid);
-    console.debug(`[timing] role loaded in ${Math.round(performance.now() - t0)} ms`);
-    role ? showHome(user, role) : showRolePicker(user, null);
+    const profile = await getProfile(user.uid);
+    console.debug(`[timing] profile loaded in ${Math.round(performance.now() - t0)} ms`);
+    const role = profile?.role ?? null;
+    const proceed = () => (role ? showHome(user, role) : showRolePicker(user, null));
+    // First sign-in: the terms and privacy notice must be accepted (stored with the date), then it is not asked again.
+    if (profile?.terms?.version !== TERMS_VERSION) showTerms(user, async () => { await saveTerms(user, TERMS_VERSION); proceed(); }, () => logOut());
+    else proceed();
   } catch (e) { showError(e); }
 });

@@ -17,8 +17,8 @@ export function buildRows(records, members) {
   return rows.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 }
 
-/** ping = { pings: [{id, number, createdAt}], answers: [{pingId, uid, status}] }. One column per check-in. */
-export function toCsv(rows, ping = { pings: [], answers: [] }) {
+/** The attendance table as rows of text (the first row is the header). ping = { pings: [{id, number, createdAt}], answers: [{pingId, uid, status}] }. One column per check-in. */
+export function toTable(rows, ping = { pings: [], answers: [] }) {
   const answer = new Map(ping.answers.map((a) => [`${a.pingId}_${a.uid}`, a.status]));
   const head = ["Name", "Email", "Status", "Confirmed at", "Distance (m)", "Manual decision",
     ...ping.pings.map((p) => `Check-in ${p.number} (${timeText(p.createdAt).slice(-8, -3)})`), "Notes"];
@@ -27,8 +27,12 @@ export function toCsv(rows, ping = { pings: [], answers: [] }) {
     r.distanceM ?? "", r.overridden ? "yes" : "",
     ...ping.pings.map((p) => r.status === "NOT_CONFIRMED" ? "" : (STATUS_TEXT[answer.get(`${p.id}_${r.uid}`)] ?? "No answer")),
     r.note ?? "",
-  ].map(cell).join(","));
-  return "\ufeff" + [head.map(cell).join(","), ...lines].join("\r\n");
+  ].map((v) => String(v ?? "")));
+  return [head, ...lines];
+}
+
+export function toCsv(rows, ping) {
+  return "\ufeff" + toTable(rows, ping).map((line) => line.map(cell).join(",")).join("\r\n");
 }
 
 export function downloadCsv(filename, text, type = "text/csv;charset=utf-8") {

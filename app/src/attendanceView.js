@@ -3,14 +3,16 @@ import { closeAttendance } from "./sessions.js";
 import { isAttendanceOpen, formatLeft } from "./attendanceWindow.js";
 import { openAttendance, getCode, overrideStatus, watchAttendance, watchPings, watchPingAnswers } from "./attendance.js";
 import { getLocation, warmUpLocation } from "./location.js";
-import { buildRows, toCsv, downloadCsv } from "./exportCsv.js";
+import { buildRows, toCsv, toTable, downloadCsv } from "./exportCsv.js";
+import { downloadXlsx } from "./exportXlsx.js";
 
 let courseMembers = [];
 let livePing = { pings: [], answers: [] };   // check-ins of the running lecture, for the export
 export const setCourseMembers = (m) => { courseMembers = m; };
 
-const exportName = (session) => `attendance-${(session.openedAt?.toDate?.() ?? new Date()).toISOString().slice(0, 10)}.csv`;
-export const exportFile = (session, records, ping) => downloadCsv(exportName(session), toCsv(buildRows(records, courseMembers), ping));
+const exportName = (session, ext) => `attendance-${(session.openedAt?.toDate?.() ?? new Date()).toISOString().slice(0, 10)}.${ext}`;
+export const exportFile = (session, records, ping) => downloadCsv(exportName(session, "csv"), toCsv(buildRows(records, courseMembers), ping));
+export const exportExcel = (session, records, ping) => downloadXlsx(exportName(session, "xlsx"), toTable(buildRows(records, courseMembers), ping));
 
 /** Shows the automatic check-ins ("maniac mode") of the running lecture. Returns a stop function. */
 export function pingCard(box, course, session) {
@@ -51,7 +53,7 @@ export function attendanceCard(box, course, session, setCleanup) {
       <div class="actions"><button id="alert" class="primary">🔔 Send attendance alert</button></div>`}
     <p id="summary" class="hint" style="margin-top:1rem"></p>
     <div id="list"></div>
-    <div class="actions"><button id="export">Export CSV</button>${open ? '<button id="closeatt">Close attendance</button>' : ""}</div>`;
+    <div class="actions"><button id="export">Export CSV</button><button id="exportx">Export Excel</button>${open ? '<button id="closeatt">Close attendance</button>' : ""}</div>`;
 
   let records = [], timer = null, closeTimer = null;
   if (!open) {
@@ -116,5 +118,6 @@ export function attendanceCard(box, course, session, setCleanup) {
     return overrideStatus({ courseId: course.id, sessionId: session.id, studentId: b.dataset.uid, status: b.dataset.st }).catch(showError);
   };
   document.getElementById("export").onclick = () => exportFile(session, records, livePing);
+  document.getElementById("exportx").onclick = () => exportExcel(session, records, livePing);
   setCleanup(() => { clearTimeout(timer); clearTimeout(closeTimer); stopList(); });
 }

@@ -6,7 +6,7 @@ import { lessonLabel, lessonTitle } from "./lessonFormat.js";
 import { startLecture, getLastSession } from "./attendance.js";
 import { closeActivePolls } from "./polls.js";
 import { getLocation, warmUpLocation } from "./location.js";
-import { attendanceCard, pingCard, exportFile, setCourseMembers } from "./attendanceView.js";
+import { attendanceCard, pingCard, exportFile, exportExcel, setCourseMembers } from "./attendanceView.js";
 import { mountLecturerComments, watchLatestSession } from "./comments.js";
 import { mountLecturerPolls, renderPollHistory } from "./pollsView.js";
 import { mountSummaries } from "./summaryView.js";
@@ -182,8 +182,9 @@ function attendance(box) {
       if (!alive || !el || !last || last.session.status === "open") return;
       el.hidden = false;
       el.innerHTML = `<h3>Last lecture</h3><p>${esc(last.session.title)}, ${last.session.openedAt?.toDate?.().toLocaleDateString("en-GB") ?? ""}: ${last.records.length} confirmed.</p>
-        <div class="actions"><button id="exportlast">Export attendance (CSV)</button></div>`;
+        <div class="actions"><button id="exportlast">Export CSV</button><button id="exportlastx">Export Excel</button></div>`;
       document.getElementById("exportlast").onclick = () => exportFile(last.session, last.records, last.ping);
+      document.getElementById("exportlastx").onclick = () => exportExcel(last.session, last.records, last.ping);
     }).catch(() => {});
     return;
   }
