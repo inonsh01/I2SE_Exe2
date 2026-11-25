@@ -219,7 +219,7 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
 
 - **Purpose:** automated tests (see [Testing](07-testing.md)).
 - **Test plan:** run one example unit test and one integration test against the Firebase Emulator Suite on the laptop.
-- **Result:** 77 automated unit tests pass (60 in the functions, 17 in the web app) with `node --test`. The Firebase Emulator was not used.
+- **Result:** 86 automated unit tests pass (63 in the functions, 23 in the web app) with `node --test`. The Firebase Emulator was not used.
 - **Verdict:** Keep.
 
 ## 6. Test log
