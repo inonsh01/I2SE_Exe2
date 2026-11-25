@@ -74,6 +74,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | AUTH-10 | The lecturer can add students from an Excel or CSV file (for example the Moodle participants file). Name, e-mail and group are recognised by their headers in Hebrew or English. A file only adds students and never removes anyone; an e-mail already in the course is updated | Must | D |
 | AUTH-11 | The class list page and the Overview show the same students: those who joined and those added from a file who did not join yet. Everyone counts in attendance and statistics. A student who joins is matched by e-mail and takes the name from the list | Must | T |
 | AUTH-12 | The lecturer can remove a student from the course (two taps). The student is removed from the class list and from the course members and loses access to the course data | Must | D |
+| AUTH-13 | The lecturer can delete a course with a small x on its card, after a confirmation window. The course is deleted with all its data (lectures, attendance, comments, polls, reviews, class list) and removed from its students | Must | D |
 | AUTH-08 | The lecturer sees the live number of students who joined the course | Should | D |
 | AUTH-04 | At first sign-in the user sees short terms of use and a privacy notice and must accept them to continue. The text says what is stored, that comments can be anonymous, that location is optional, and that uploaded material (recordings, photos, homework) is sent to an external AI service. Acceptance is stored with the date | Should | D |
 
@@ -196,6 +197,7 @@ The role is decided by the account: a configured list of lecturer accounts, ever
 | NFR-11 | Reliability | If the LLM service fails, the user sees a clear message and can retry. The rest of the system keeps working | T |
 | NFR-12 | Text | All text input and exports support non-English characters (names in Hebrew), and CSV exports open correctly in Excel | T |
 | NFR-13 | Transparency | The interface and documentation state that uploaded material is sent to an external AI service | I |
+| NFR-13 | Every button that waits for the network shows a spinner and cannot be tapped twice. The first tap of the main attendance actions should not wait for a cold start (functions kept warm, a setting), and the phone location is read early, while the student types the code | Should | D |
 
 ## 5. External interfaces
 

@@ -2,7 +2,7 @@ import { esc, timeOf, showError, badge } from "./ui.js";
 import { closeAttendance } from "./sessions.js";
 import { isAttendanceOpen, formatLeft } from "./attendanceWindow.js";
 import { openAttendance, getCode, overrideStatus, watchAttendance, watchPings, watchPingAnswers } from "./attendance.js";
-import { getLocation } from "./location.js";
+import { getLocation, warmUpLocation } from "./location.js";
 import { buildRows, toCsv, downloadCsv } from "./exportCsv.js";
 
 let courseMembers = [];
@@ -55,6 +55,7 @@ export function attendanceCard(box, course, session, setCleanup) {
 
   let records = [], timer = null, closeTimer = null;
   if (!open) {
+    warmUpLocation();
     document.getElementById("alert").onclick = async (e) => {
       e.target.disabled = true; e.target.textContent = "Getting your location...";
       try {
@@ -66,7 +67,7 @@ export function attendanceCard(box, course, session, setCleanup) {
   } else {
     const closeAt = session.attendanceClosesAt?.toMillis?.();
     let closed = false;
-    const closeNow = () => { if (closed) return; closed = true; closeAttendance(course.id, session.id).catch(showError); };
+    const closeNow = () => { if (closed) return; closed = true; return closeAttendance(course.id, session.id).catch(showError); };
     const tickClose = () => {
       const el = document.getElementById("closein"); if (!el || closed) return;
       if (closeAt == null) { el.textContent = "when you close it"; return; }
@@ -75,7 +76,7 @@ export function attendanceCard(box, course, session, setCleanup) {
       if (left <= 0) closeNow(); else closeTimer = setTimeout(tickClose, 250);
     };
     closeTimer = setTimeout(tickClose, 0);
-    document.getElementById("closeatt").onclick = (e) => { e.target.disabled = true; closeNow(); };
+    document.getElementById("closeatt").onclick = () => closeNow();
   }
   if (open && needCode) {
     // The bar starts full at the moment a new code starts, and empties exactly when the code changes.
@@ -112,8 +113,7 @@ export function attendanceCard(box, course, session, setCleanup) {
   });
   document.getElementById("list").onclick = (e) => {
     const b = e.target.closest("button[data-uid]"); if (!b) return;
-    b.disabled = true;
-    overrideStatus({ courseId: course.id, sessionId: session.id, studentId: b.dataset.uid, status: b.dataset.st }).catch(showError);
+    return overrideStatus({ courseId: course.id, sessionId: session.id, studentId: b.dataset.uid, status: b.dataset.st }).catch(showError);
   };
   document.getElementById("export").onclick = () => exportFile(session, records, livePing);
   setCleanup(() => { clearTimeout(timer); clearTimeout(closeTimer); stopList(); });

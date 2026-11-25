@@ -64,7 +64,7 @@ export function mountStudentComments(box, user, course) {
     };
     document.getElementById("cfeed").onclick = (e) => {
       const b = e.target.closest("button.like"); if (!b) return;
-      likeCall({ courseId: course.id, sessionId: s.id, commentId: b.dataset.id }).catch(() => {});
+      return likeCall({ courseId: course.id, sessionId: s.id, commentId: b.dataset.id }).catch(() => {});
     };
     stops = [
       watchComments(course.id, s.id, (list) => { comments = sortComments(list, "new"); render(); }),
@@ -91,7 +91,7 @@ export function mountLecturerComments(box, course, sessionId) {
   document.getElementById("csort").onchange = (e) => { mode = e.target.value; render(); };
   document.getElementById("cfeed").onclick = (e) => {
     const id = e.target.closest("[data-del]")?.dataset.del;
-    if (id) deleteDoc(doc(db, "courses", course.id, "sessions", sessionId, "comments", id)).catch(() => {});
+    if (id) return deleteDoc(doc(db, "courses", course.id, "sessions", sessionId, "comments", id)).catch(() => {});
   };
   return watchComments(course.id, sessionId, (list) => { comments = list; render(); });
 }

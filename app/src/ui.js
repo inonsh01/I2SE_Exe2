@@ -56,3 +56,23 @@ export const STATUS = {
   REJECTED: ["Rejected", "bad"], NOT_CONFIRMED: ["Not confirmed", "muted"],
 };
 export const badge = (st) => `<span class="pill ${STATUS[st]?.[1] ?? "muted"}">${STATUS[st]?.[0] ?? st}</span>`;
+
+/** A small dialog over the page. `buttons` = [{ label, cls, run }]. Closes on Esc, on a tap outside, and after a button. */
+export function modal(html, buttons) {
+  const el = document.createElement("div");
+  el.className = "overlay";
+  el.innerHTML = `<div class="dialog">${html}<div class="actions">${buttons.map((b, i) => `<button data-i="${i}" class="${b.cls ?? ""}">${b.label}</button>`).join("")}</div></div>`;
+  const close = () => { el.remove(); removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  addEventListener("keydown", onKey);
+  el.onclick = (e) => {
+    if (e.target === el) return close();
+    const i = e.target.closest("[data-i]")?.dataset.i;
+    if (i == null) return;
+    if (buttons[i].keepOpen) return buttons[i].run(e.target, close);
+    close(); buttons[i].run?.();
+  };
+  document.body.appendChild(el);
+  return close;
+}
+

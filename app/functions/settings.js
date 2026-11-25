@@ -1,6 +1,7 @@
 // Server-side settings. Everything adjustable lives here (requirement CFG).
 export const SETTINGS = {
   region: "europe-west1",      // must match src/settings.js in the web app
+  warmInstances: 1,            // functions kept ready (startLecture, openAttendance, getCode, confirmAttendance) so the first tap is not slow. Costs a few dollars a month each; set 0 to turn off
   maxInstances: 5,             // cost protection: limits parallel function instances
   codePeriodSec: 15,           // how often the 6-digit code changes
   graceSlices: 1,              // previous code also accepted (typing delay)

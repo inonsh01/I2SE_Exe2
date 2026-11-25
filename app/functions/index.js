@@ -66,7 +66,7 @@ async function requireLecturer(courseId, uid) {
 }
 
 /** Lecturer starts a lecture. Optionally the attendance alert is sent right away. The secret behind the codes is created here and never sent to students. */
-export const startLecture = onCall(async (request) => {
+export const startLecture = onCall({ minInstances: SETTINGS.warmInstances }, async (request) => {
   const uid = need(request);
   const { courseId, title, location, sendAttendance } = request.data;
   const course = await requireLecturer(courseId, uid);
@@ -94,7 +94,7 @@ export const startLecture = onCall(async (request) => {
 });
 
 /** Lecturer sends the attendance alert during a lecture. Students with the course get the prompt. */
-export const openAttendance = onCall(async (request) => {
+export const openAttendance = onCall({ minInstances: SETTINGS.warmInstances }, async (request) => {
   const uid = need(request);
   const { courseId, sessionId, location } = request.data;
   await requireLecturer(courseId, uid);
@@ -108,7 +108,7 @@ export const openAttendance = onCall(async (request) => {
 });
 
 /** The lecturer's screen asks for the code that is valid right now. */
-export const getCode = onCall(async (request) => {
+export const getCode = onCall({ minInstances: SETTINGS.warmInstances }, async (request) => {
   const uid = need(request);
   const { courseId, sessionId } = request.data;
   await requireLecturer(courseId, uid);
@@ -120,7 +120,7 @@ export const getCode = onCall(async (request) => {
 });
 
 /** A student sends the code they typed. The check happens here, on the server. */
-export const confirmAttendance = onCall(async (request) => {
+export const confirmAttendance = onCall({ minInstances: SETTINGS.warmInstances }, async (request) => {
   const uid = need(request);
   const { courseId, sessionId, code, location } = request.data;
   const attRef = db.doc(`courses/${courseId}/sessions/${sessionId}/attendance/${uid}`);
@@ -426,4 +426,21 @@ export const runReviews = onCall({ secrets: [GEMINI_API_KEY], timeoutSeconds: 54
   await batchRef.update({ progress: { total: all.length, done: count("done"), failed: count("failed") } });
   if (remaining === 0) { await finishBatch(courseId, batchId, batch, gateway); return { remaining: 0, status: "done" }; }
   return { remaining, status: "running" };
+});
+
+/** Deletes a course with everything inside it (lectures, attendance, comments, polls, reviews, class list) and removes it from its students. */
+export const deleteCourse = onCall({ timeoutSeconds: 300 }, async (request) => {
+  const uid = need(request);
+  const { courseId } = request.data;
+  await requireLecturer(courseId, uid);
+  const members = await db.collection(`courses/${courseId}/members`).get();
+  for (let i = 0; i < members.docs.length; i += 400) {
+    const batch = db.batch();
+    members.docs.slice(i, i + 400).forEach((m) => batch.delete(db.doc(`users/${m.id}/memberships/${courseId}`)));
+    await batch.commit();
+  }
+  const active = await db.collection("activeLectures").where("courseId", "==", courseId).get();
+  await Promise.all(active.docs.map((d) => d.ref.delete()));
+  await db.recursiveDelete(courseRef(courseId));
+  return { ok: true };
 });

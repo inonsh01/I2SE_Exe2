@@ -1,9 +1,10 @@
 import "./style.css";
+import "./busy.js";
 import { signIn, onUser, getRole, saveRole } from "./auth.js";
 import { joinCourse, getCourse, getMemberships } from "./courses.js";
 import { watchOpenSession } from "./sessions.js";
 import { confirmAttendance, watchMyAttendance, answerPing, watchLatestPing, watchMyPingAnswers } from "./attendance.js";
-import { getLocation } from "./location.js";
+import { getLocation, warmUpLocation } from "./location.js";
 import { lecturerHome, showSettings } from "./lecturer.js";
 import { mountStudentComments } from "./comments.js";
 import { isAttendanceOpen, formatLeft } from "./attendanceWindow.js";
@@ -26,7 +27,7 @@ function showLogin() {
   document.getElementById("login").onclick = (e) => {
     e.target.disabled = true;
     e.target.textContent = "Signing in...";
-    signIn().catch((err) => {
+    return signIn().catch((err) => {
       // Closing the popup is not an error: just let the user try again.
       if (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request") return showLogin();
       showError(err);
@@ -173,6 +174,7 @@ function watchPingPrompts(course, session, user) {
     if (document.getElementById("pingprompt")?.dataset.ping === latest.id) return;
     close();
     const el = document.createElement("div");
+    warmUpLocation();
     el.id = "pingprompt"; el.className = "overlay"; el.dataset.ping = latest.id;
     el.innerHTML = `<div class="card dialog"><div class="icon">👋</div><h2>Are you still here?</h2>
       <p>Tap the button within <strong id="secs"></strong> seconds. Allow location when asked.</p>
@@ -211,6 +213,7 @@ const dismissed = new Set();
 function showStudentPrompt(course, session, force) {
   if (document.getElementById("prompt")) return;
   if (!force && dismissed.has(session.id)) return;
+  warmUpLocation();                          // read the location while the student types the code
   const needCode = session.requireCode !== false;
   const el = document.createElement("div");
   el.id = "prompt";

@@ -145,3 +145,12 @@ main.wide { max-width: 1060px; }
 .dialog h3 { margin-top: 0; }
 .countdown { text-align: center; font-size: 1.1rem; margin: .4rem 0; }
 .countdown strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+
+/* A button waiting for something: a small spinner, and no second tap. */
+button.busy { position: relative; pointer-events: none; opacity: .75; padding-right: 2.2rem; }
+button.busy::after { content: ""; position: absolute; right: .8rem; top: 50%; width: .9rem; height: .9rem; margin-top: -.45rem;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.x { position: absolute; top: .4rem; right: .5rem; width: 1.8rem; height: 1.8rem; padding: 0; border-radius: 50%; line-height: 1; font-size: 1.1rem; color: var(--muted); background: transparent; border: none; cursor: pointer; }
+.x:hover { background: #fde0de; color: #a4261d; }
+.card.role { position: relative; }

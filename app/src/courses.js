@@ -1,7 +1,8 @@
 import {
   addDoc, collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, where,
 } from "firebase/firestore";
-import { db } from "./firebase.js";
+import { httpsCallable } from "firebase/functions";
+import { db, functions } from "./firebase.js";
 
 // The data model supports many courses. The demo screens use only the first one.
 
@@ -47,3 +48,6 @@ export function watchMembers(courseId, cb) {
 }
 
 export const joinLink = (courseId) => `${location.origin}/?course=${courseId}`;
+
+/** Deletes the course and everything in it. Done on the server, which can remove all the nested data. */
+export const deleteCourse = async (courseId) => (await httpsCallable(functions, "deleteCourse", { timeout: 300_000 })({ courseId })).data;

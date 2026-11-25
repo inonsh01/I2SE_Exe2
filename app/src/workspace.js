@@ -1,11 +1,11 @@
 import QRCode from "qrcode";
-import { esc, page, stopWatching, watchers, timeOf, showError } from "./ui.js";
+import { esc, page, stopWatching, watchers, timeOf, showError, modal } from "./ui.js";
 import { watchMembers, joinLink } from "./courses.js";
 import { watchOpenSession, closeSession, nextLessonNumber } from "./sessions.js";
 import { lessonLabel, lessonTitle } from "./lessonFormat.js";
 import { startLecture, getLastSession } from "./attendance.js";
 import { closeActivePolls } from "./polls.js";
-import { getLocation } from "./location.js";
+import { getLocation, warmUpLocation } from "./location.js";
 import { attendanceCard, pingCard, exportFile, setCourseMembers } from "./attendanceView.js";
 import { mountLecturerComments, watchLatestSession } from "./comments.js";
 import { mountLecturerPolls, renderPollHistory } from "./pollsView.js";
@@ -84,25 +84,6 @@ function showQr(course, link) {
   el.onclick = close;
 }
 
-/** A small dialog over the page. `buttons` = [{ label, cls, run }]. Closes on Esc, on a tap outside, and after a button. */
-function modal(html, buttons) {
-  const el = document.createElement("div");
-  el.className = "overlay";
-  el.innerHTML = `<div class="dialog">${html}<div class="actions">${buttons.map((b, i) => `<button data-i="${i}" class="${b.cls ?? ""}">${b.label}</button>`).join("")}</div></div>`;
-  const close = () => { el.remove(); removeEventListener("keydown", onKey); };
-  const onKey = (e) => { if (e.key === "Escape") close(); };
-  addEventListener("keydown", onKey);
-  el.onclick = (e) => {
-    if (e.target === el) return close();
-    const i = e.target.closest("[data-i]")?.dataset.i;
-    if (i == null) return;
-    if (buttons[i].keepOpen) { buttons[i].run(e.target, close); return; }
-    close(); buttons[i].run?.();
-  };
-  document.body.appendChild(el);
-  return close;
-}
-
 function joinDialog(course, link) {
   modal(`<h3>Join the course</h3><p>One link and one QR code for the whole course. Students join once and stay in the course for every lecture.</p>`, [
     { label: "🔗 Copy link", keepOpen: true, run: async (btn) => { await navigator.clipboard.writeText(link); btn.textContent = "✔ Copied"; } },
@@ -113,7 +94,7 @@ function joinDialog(course, link) {
 
 async function beginLecture(send) {
   const { course } = ws, btn = document.getElementById("startlec");
-  btn.disabled = true;
+  btn.disabled = true; btn.classList.add("busy");
   try {
     let location = null;
     if (send) { btn.textContent = "Getting your location..."; location = await getLocation(); }
@@ -121,7 +102,7 @@ async function beginLecture(send) {
     const title = lessonTitle(await nextLessonNumber(course.id));
     await startLecture({ courseId: course.id, title, location, sendAttendance: send });
     if (send) go("attendance");
-  } catch (err) { showError(err); btn.disabled = false; btn.textContent = "▶ Start new lecture"; }
+  } catch (err) { showError(err); btn.disabled = false; btn.classList.remove("busy"); btn.textContent = "▶ Start new lecture"; }
 }
 
 function overview(box) {
@@ -152,9 +133,9 @@ function overview(box) {
       try { await closeActivePolls(course.id, session.id); await closeSession(course.id, session.id); } catch (e) { showError(e); }
     };
   } else {
-    document.getElementById("startlec").onclick = () => modal(
+    document.getElementById("startlec").onclick = () => { warmUpLocation(); modal(
       `<h3>Start a new lecture</h3><p>Send the attendance alert to all students now?</p><p class="hint">You can also send it later from the Attendance page.</p>`,
-      [{ label: "Yes, send", cls: "primary", run: () => beginLecture(true) }, { label: "No", run: () => beginLecture(false) }]);
+      [{ label: "Yes, send", cls: "primary", run: () => beginLecture(true) }, { label: "No", run: () => beginLecture(false) }]); };
   }
 
   let alive = true;
