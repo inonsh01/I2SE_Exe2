@@ -3,6 +3,9 @@ import { db } from "./firebase.js";
 
 const cache = new Map();   // courseId -> { at, data }. The overview is opened often, the numbers change slowly.
 
+/** Forgets the saved numbers of a course (after a reset). */
+export const clearStats = (courseId) => cache.delete(courseId);
+
 /** Numbers for the overview: lectures, summaries, and attendance of the latest lectures (oldest first). */
 export async function loadStats(courseId, { maxLectures = 8, maxAgeMs = 30_000 } = {}) {
   const hit = cache.get(courseId);

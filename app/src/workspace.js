@@ -12,14 +12,15 @@ import { mountLecturerPolls, renderPollHistory } from "./pollsView.js";
 import { mountSummaries } from "./summaryView.js";
 import { mountHomework } from "./reviewView.js";
 import { mountRoster } from "./rosterView.js";
+import { mountSettings } from "./settingsView.js";
 import { watchRoster } from "./roster.js";
 import { mergeMembers } from "./rosterMath.js";
-import { loadStats } from "./stats.js";
+import { loadStats, clearStats } from "./stats.js";
 import { ratePercent, averageRate, breakdown } from "./statsMath.js";
 
 const SECTIONS = [
   ["overview", "🏠", "Overview"], ["attendance", "✅", "Attendance"], ["comments", "💬", "Comments"],
-  ["polls", "📊", "Polls"], ["summary", "📝", "AI summary"], ["homework", "🧑‍💻", "Homework review"], ["roster", "👥", "Class list"],
+  ["polls", "📊", "Polls"], ["summary", "📝", "AI summary"], ["homework", "🧑‍💻", "Homework review"], ["roster", "👥", "Class list"], ["settings", "⚙️", "Settings"],
 ];
 
 let ws = null;   // the open course: { user, course, section, session, members, cleanup }
@@ -62,7 +63,7 @@ function render() {
   document.querySelectorAll(".sidebar [data-section]").forEach((b) => b.classList.toggle("active", b.dataset.section === ws.section));
   const box = document.getElementById("content");
   if (!box) return;
-  ({ overview, attendance, comments, polls, summary, homework, roster })[ws.section](box);
+  ({ overview, attendance, comments, polls, summary, homework, roster, settings })[ws.section](box);
 }
 
 const noLecture = (what) => `<div class="card"><h3>No lecture is running</h3><p>Start a lecture on the Overview page to ${what}.</p>
@@ -230,3 +231,6 @@ function homework(box) { ws.cleanup = mountHomework(box, ws.user, ws.course); }
 
 // ---------- Class list ----------
 function roster(box) { ws.cleanup = mountRoster(box, ws.user, ws.course, ws); }
+
+// ---------- Settings ----------
+function settings(box) { mountSettings(box, ws.user, ws.course, () => { clearStats(ws.course.id); go("overview"); }); }

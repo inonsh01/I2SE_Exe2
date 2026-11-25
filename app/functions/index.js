@@ -450,3 +450,29 @@ export const deleteCourse = onCall({ timeoutSeconds: 300 }, async (request) => {
     throw new HttpsError("internal", `The course could not be deleted (${e?.message ?? "unknown error"}). Try again.`);
   }
 });
+
+/** Starts the course again from zero: deletes the lectures and everything in them, the summaries and the homework reviews. Optionally the students too. */
+export const resetCourse = onCall({ timeoutSeconds: 300 }, async (request) => {
+  const uid = need(request);
+  const { courseId, removeStudents } = request.data;
+  await requireLecturer(courseId, uid);
+  try {
+    const parts = ["sessions", "summaryJobs", "reviewBatches", "reviews"];
+    if (removeStudents === true) parts.push("roster");
+    for (const name of parts) await db.recursiveDelete(db.collection(`courses/${courseId}/${name}`));
+    const active = await db.collection("activeLectures").where("courseId", "==", courseId).get();
+    await Promise.all(active.docs.map((d) => d.ref.delete()));
+    if (removeStudents === true) {
+      const members = await db.collection(`courses/${courseId}/members`).get();
+      for (let i = 0; i < members.docs.length; i += 200) {
+        const batch = db.batch();
+        members.docs.slice(i, i + 200).forEach((m) => { batch.delete(db.doc(`users/${m.id}/memberships/${courseId}`)); batch.delete(m.ref); });
+        await batch.commit();
+      }
+    }
+    return { ok: true };
+  } catch (e) {
+    logger.error("resetCourse failed", { courseId, message: e?.message, code: e?.code });
+    throw new HttpsError("internal", `The course could not be reset (${e?.message ?? "unknown error"}). Try again.`);
+  }
+});

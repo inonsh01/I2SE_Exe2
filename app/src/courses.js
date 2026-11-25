@@ -51,3 +51,6 @@ export const joinLink = (courseId) => `${location.origin}/?course=${courseId}`;
 
 /** Deletes the course and everything in it. Done on the server, which can remove all the nested data. */
 export const deleteCourse = async (courseId) => (await httpsCallable(functions, "deleteCourse", { timeout: 300_000 })({ courseId })).data;
+
+/** Resets a course: deletes the lectures and everything in them; optionally the students and the class list too. */
+export const resetCourse = async (courseId, removeStudents) => (await httpsCallable(functions, "resetCourse", { timeout: 300_000 })({ courseId, removeStudents })).data;

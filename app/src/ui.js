@@ -16,7 +16,7 @@ export const stopWatching = () => {
 };
 
 const NAV = {
-  lecturer: [["courses", "Courses"], ["settings", "Settings"], ["switch", "Switch role"]],
+  lecturer: [["courses", "Courses"], ["switch", "Switch role"]],
   student: [["home", "Home"], ["switch", "Switch role"]],
 };
 let navHandler = () => {};

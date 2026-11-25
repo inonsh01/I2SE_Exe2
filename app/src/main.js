@@ -5,7 +5,7 @@ import { joinCourse, getCourse, getMemberships } from "./courses.js";
 import { watchOpenSession } from "./sessions.js";
 import { confirmAttendance, watchMyAttendance, answerPing, watchLatestPing, watchMyPingAnswers } from "./attendance.js";
 import { getLocation, warmUpLocation } from "./location.js";
-import { lecturerHome, showSettings } from "./lecturer.js";
+import { lecturerHome } from "./lecturer.js";
 import { mountStudentComments } from "./comments.js";
 import { isAttendanceOpen, formatLeft } from "./attendanceWindow.js";
 import { mountStudentPolls } from "./pollsView.js";
@@ -58,7 +58,6 @@ setNavHandler((id) => {
   if (!current) return;
   const { user, role } = current;
   if (id === "switch") return showRolePicker(user, role);
-  if (id === "settings") return showSettings(user);
   return showHome(user, role);            // "courses" and "home"
 });
 

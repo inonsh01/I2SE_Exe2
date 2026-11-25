@@ -107,6 +107,7 @@ These tests use the real AI service and the course samples. The code checks the 
 | MT-13 | Overview: the "Join to course" window offers copy link and full-screen QR. "Start new lecture" asks about the alert; yes sends it, no does not. The lecture is named Lesson N and shown with a time at hh:00 or hh:30. The latest lecture appears above the chart | AUTH-09, ATT-01, ATT-17 |
 | MT-14 | Class list: the count equals the Overview. A file adds students and removes nobody. Remove (two taps) takes a student out of the list, the count and the course; a removed student sees no course data | AUTH-10 to AUTH-12 |
 | MT-15 | Delete a course with the small x: a confirmation window appears; after confirming the course disappears and a student of that course sees no course. Every button that waits (start lecture, alert, confirm, save, export of a list, delete) shows a spinner and a second tap does nothing | AUTH-13, NFR-14 |
+| MT-16 | The top bar has no Settings. The course side bar has Settings with the same options as before. Reset asks to type "reset"; without the students option the students and the class list stay, and the Overview shows no lectures; with the option the class is empty and students see no course | CFG-09, CFG-10 |
 
 ## 8. Demo rehearsal
 
@@ -135,6 +136,7 @@ Fallbacks are prepared in advance: a pre-recorded result for each AI feature in 
 | ATT-17 | UT-35, MT-13 |
 | AUTH-13, NFR-14 | MT-15 |
 | NFR-15 | UT-36 |
+| CFG-09, CFG-10 | MT-16 |
 | ATT-16 | UT-34 |
 | AUTH-05, AUTH-06, AUTH-08 | IT-02 (a non-member cannot read course data), demo |
 | AUTH-07, AUTH-09 | Demo |
