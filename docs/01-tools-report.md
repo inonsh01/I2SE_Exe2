@@ -219,7 +219,7 @@ The lecturer's course material is kept locally in `samples/` (excluded from the 
 
 - **Purpose:** automated tests (see [Testing](07-testing.md)).
 - **Test plan:** run one example unit test and one integration test against the Firebase Emulator Suite on the laptop.
-- **Result:** 99 automated unit tests pass (73 in the functions, 26 in the web app) with `node --test`. Security rules tests for the Firebase Emulator are written (13 tests) but were not run, because the Emulator needs Java 21 and a download that the build environment blocks.
+- **Result:** 99 automated unit tests pass (73 in the functions, 26 in the web app) with `node --test`. Security rules tests for the Firebase Emulator (13 tests, `npm run test:rules`) were run on the author's computer with Java 21 and passed.
 - **Verdict:** Keep.
 
 ## 6. Test log
