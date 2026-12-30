@@ -66,4 +66,6 @@ Course sample files (participant lists, class photos, recordings, homework links
 
 ## Status
 
-Planning phase. Documents are added as they are completed.
+Submitted on 25 Nov 2026. All five features have a working version; attendance is the most complete.
+99 automated unit tests pass (73 server, 26 web app), plus 13 Firestore security-rules tests.
+Full results: [docs/08-results.md](docs/08-results.md).
